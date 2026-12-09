@@ -72,9 +72,26 @@ export default function Trades() {
 
   return (
     <>
-      <PageHeader title="Journal" subtitle={`${rows.length} trades · ${money(s.net, undefined, { sign: true })} · ${pct(s.winRate)} win rate`}><Filters /></PageHeader>
-      <div className="flex flex-wrap gap-2 mb-4">
-        <input className="field !w-full sm:!w-56" placeholder="Search pair, tag or note" value={q} onChange={(e) => setQ(e.target.value)} />
+      <PageHeader title="Journal" subtitle={`${rows.length} trade${rows.length === 1 ? '' : 's'} · ${money(s.net, undefined, { sign: true })} · ${pct(s.winRate)} win rate`}>
+        <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
+          {view === 'gallery' && (
+            <select className="field !w-auto" value={pref} onChange={(e) => { setPref(e.target.value as CoverPref); localStorage.setItem('flow.cover2', e.target.value) }} aria-label="Card picture">
+              <option value="h4">Show 4H chart</option><option value="h1">Show 1H chart</option><option value="m15">Show 15m chart</option><option value="m5">Show 5m chart</option><option value="result">Show result screenshot</option>
+            </select>
+          )}
+          <div className="flex rounded-lg border border-ink-700 p-0.5">
+            {([['days', CalendarDays, 'By day'], ['gallery', LayoutGrid, 'Gallery'], ['table', List, 'Table']] as const).map(([k, Icon, label]) => (
+              <button key={k} onClick={() => { setView(k); localStorage.setItem('flow.tradesView2', k) }} aria-label={label} title={label}
+                className={`rounded-md px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5 text-sm ${view === k ? 'bg-ink-700 text-ink-100' : 'text-ink-400'}`}><Icon size={16} /><span className="hidden xl:inline">{label}</span></button>
+            ))}
+            </div>
+          </div>
+          <Filters />
+        </div>
+      </PageHeader>
+      <div className="card p-2.5 flex flex-wrap items-center gap-2 mb-4">
+        <input className="field !w-auto flex-1 min-w-48" placeholder="Search pair, tag or note" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto" value={result} onChange={(e) => setResult(e.target.value as typeof result)}>
           <option value="all">All results</option><option value="win">Wins</option><option value="loss">Losses</option><option value="be">Breakeven</option>
         </select>
@@ -90,19 +107,6 @@ export default function Trades() {
           <span className="text-ink-400 text-sm">to</span>
           <input type="date" className="field !w-auto" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" title="To date" />
           {(from || to) && <button className="btn-ghost !p-1.5" onClick={() => { setFrom(''); setTo('') }} aria-label="Clear dates"><X size={16} /></button>}
-        </div>
-        <div className="flex gap-2 sm:ml-auto">
-          {view === 'gallery' && (
-            <select className="field !w-auto" value={pref} onChange={(e) => { setPref(e.target.value as CoverPref); localStorage.setItem('flow.cover2', e.target.value) }} aria-label="Card picture">
-              <option value="h4">Show 4H chart</option><option value="h1">Show 1H chart</option><option value="m15">Show 15m chart</option><option value="m5">Show 5m chart</option><option value="result">Show result screenshot</option>
-            </select>
-          )}
-          <div className="flex rounded-lg border border-ink-700 p-0.5">
-            {([['days', CalendarDays, 'By day'], ['gallery', LayoutGrid, 'Gallery'], ['table', List, 'Table']] as const).map(([k, Icon, label]) => (
-              <button key={k} onClick={() => { setView(k); localStorage.setItem('flow.tradesView2', k) }} aria-label={label} title={label}
-                className={`rounded-md px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5 text-sm ${view === k ? 'bg-ink-700 text-ink-100' : 'text-ink-400'}`}><Icon size={16} /><span className="hidden xl:inline">{label}</span></button>
-            ))}
-          </div>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, ImageOff } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { baseNet, pipLabel, rMultiple } from '../lib/calc'
 import { useData } from '../lib/data'
 import { duration, money, pnlColor } from '../lib/format'
@@ -17,15 +17,15 @@ export default function JournalTradeRow({ t, n, cover }: { t: Trade; n: number; 
   const acc = t.account_id ? accountMap.get(t.account_id) : undefined
   const win = net > 0.004, loss = net < -0.004
   return (
-    <Link to={`/trades/${t.id}`} className={`group flex flex-wrap sm:flex-nowrap gap-x-3 gap-y-2 overflow-hidden rounded-xl border bg-ink-850 p-2.5 hover:border-ink-600 transition border-l-4 ${win ? 'border-l-win' : loss ? 'border-l-loss' : 'border-l-ink-600'} border-ink-800`}>
-      <div className="flex flex-col items-center justify-center w-9 shrink-0">
+    <Link to={`/trades/${t.id}`} className={`group grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[2.5rem_9rem_1fr_auto] items-center gap-x-3 gap-y-2 overflow-hidden rounded-xl border bg-ink-850 p-2.5 pr-4 hover:border-ink-600 transition border-l-4 ${win ? 'border-l-win' : loss ? 'border-l-loss' : 'border-l-ink-600'} border-ink-800`}>
+      <div className="flex flex-col items-center justify-center">
         <span className="text-[0.625rem] uppercase tracking-wider text-ink-400">Trade</span>
         <span className="text-xl font-bold leading-none">#{n}</span>
       </div>
-      <div className="order-last sm:order-none w-full sm:w-40 aspect-video shrink-0 rounded-lg overflow-hidden bg-ink-900 grid place-items-center">
+      <div className="col-span-3 sm:col-span-1 order-last sm:order-none aspect-video rounded-lg overflow-hidden bg-ink-900 grid place-items-center">
         {cover ? <img src={cover.url} className="h-full w-full object-cover" alt={`Trade #${n} chart`} loading="lazy" /> : <ImageOff size={18} className="text-ink-600" />}
       </div>
-      <div className="min-w-0 flex-1 flex flex-col justify-center gap-1">
+      <div className="min-w-0 flex flex-col justify-center gap-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <b>{t.symbol}</b>
           <span className={`chip font-bold ${t.side === 'long' ? 'bg-win-soft text-win' : 'bg-loss-soft text-loss'}`}>{t.side === 'long' ? 'LONG' : 'SHORT'}</span>
@@ -48,10 +48,9 @@ export default function JournalTradeRow({ t, n, cover }: { t: Trade; n: number; 
         )}
         {t.notes && <p className="text-xs text-ink-400 italic line-clamp-1">“{t.notes}”</p>}
       </div>
-      <div className="flex flex-col items-end justify-center shrink-0 text-right">
-        <span className={`font-semibold ${pnlColor(net)}`}>{money(net, undefined, { sign: true })}</span>
+      <div className="flex flex-col items-end justify-center text-right min-w-20">
+        <span className={`font-semibold text-base tabular-nums ${pnlColor(net)}`}>{money(net, undefined, { sign: true })}</span>
         <span className={`text-xs ${pnlColor(r ?? 0)}`}>{r != null ? `${r.toFixed(2)}R` : ''}</span>
-        <ChevronRight size={16} className="text-ink-600 group-hover:text-ink-300 mt-1" />
       </div>
     </Link>
   )
