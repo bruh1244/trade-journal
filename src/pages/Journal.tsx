@@ -4,7 +4,7 @@ import { addDays, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { baseNet, computeStats, dayKey } from '../lib/calc'
 import { useData } from '../lib/data'
-import { money, pct, pnlColor } from '../lib/format'
+import { money, pct, pfText, pnlColor } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { DailyJournal } from '../lib/types'
 import { PageHeader } from '../components/Layout'
@@ -55,7 +55,7 @@ export default function Journal() {
             <StatCard label="Net P&L" value={money(s.net)} valueClass={pnlColor(s.net)} />
             <StatCard label="Trades" value={s.count} sub={`${s.wins}W · ${s.losses}L`} />
             <StatCard label="Win rate" value={pct(s.winRate)} />
-            <StatCard label="Profit factor" value={isFinite(s.profitFactor) ? s.profitFactor.toFixed(2) : '∞'} />
+            <StatCard label="Profit factor" value={pfText(s)} />
           </div>
 
           <div className="card p-4">

@@ -111,3 +111,18 @@ create policy "own screenshots delete" on storage.objects for delete to authenti
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.accounts, public.setups, public.trades, public.trade_screenshots, public.daily_journals to authenticated;
 revoke all on public.accounts, public.setups, public.trades, public.trade_screenshots, public.daily_journals from anon;
+
+-- v2: screenshot slots (HTF / MTF / LTF / result) and a richer playbook
+alter table public.trade_screenshots
+  add column kind text not null default 'other' check (kind in ('htf','mtf','ltf','result','other')),
+  add column timeframe text;
+alter table public.setups
+  add column category text,
+  add column timeframes text[] not null default '{}',
+  add column sessions text[] not null default '{}',
+  add column pairs text[] not null default '{}',
+  add column entry_rules text[] not null default '{}',
+  add column exit_rules text[] not null default '{}',
+  add column risk_rules text[] not null default '{}',
+  add column image_path text;
+update public.setups set entry_rules = rules where cardinality(rules) > 0 and cardinality(entry_rules) = 0;

@@ -10,6 +10,9 @@ import Journal from './pages/Journal'
 import Playbook from './pages/Playbook'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import SetupDetail from './pages/SetupDetail'
+import Charts from './pages/Charts'
+import News from './pages/News'
 
 function Gate() {
   const { session, loading } = useData()
@@ -23,6 +26,9 @@ function Gate() {
         <Route path="trades/:id" element={<TradeDetail />} />
         <Route path="journal" element={<Journal />} />
         <Route path="playbook" element={<Playbook />} />
+        <Route path="playbook/:id" element={<SetupDetail />} />
+        <Route path="charts" element={<Charts />} />
+        <Route path="news" element={<News />} />
         <Route path="reports" element={<Reports />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Dashboard />} />

@@ -5,9 +5,9 @@ import { baseNet, pipLabel, plannedRR, rMultiple } from '../lib/calc'
 import { useData } from '../lib/data'
 import { dt, duration, money, pnlColor } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { deleteTradeFiles, listScreenshots } from '../lib/screenshots'
-import type { Screenshot } from '../lib/types'
-import TradingViewChart from '../components/TradingViewChart'
+import { deleteTradeFiles, listScreenshots, SHOT_SLOTS } from '../lib/screenshots'
+import { setupRules, type Screenshot } from '../lib/types'
+import TradingViewChart, { TF_TO_TV } from '../components/TradingViewChart'
 import { Empty, Stars } from '../components/ui'
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -19,13 +19,16 @@ function Chips({ items, tone }: { items: string[]; tone: string }) {
   return <div className="flex flex-wrap gap-1.5">{items.map((x) => <span key={x} className={`chip ${tone}`}>{x}</span>)}</div>
 }
 
+const KIND_ORDER = ['htf', 'mtf', 'ltf', 'result', 'other']
+const slotLabel = (k: string) => k === 'other' ? 'Extra' : k === 'result' ? 'Result' : k.toUpperCase()
+
 export default function TradeDetail() {
   const { id } = useParams()
   const { trades, filtered, accountMap, setups, openTradeForm, reload } = useData()
   const navigate = useNavigate()
   const t = trades.find((x) => x.id === id)
   const [shots, setShots] = useState<(Screenshot & { url: string })[]>([])
-  const [zoom, setZoom] = useState<string | null>(null)
+  const [zoom, setZoom] = useState<number | null>(null)
   const [tab, setTab] = useState<'chart' | 'shots'>('shots')
 
   const ordered = useMemo(() => [...filtered].sort((a, b) => b.open_time.localeCompare(a.open_time)), [filtered])
@@ -38,6 +41,7 @@ export default function TradeDetail() {
 
   if (!t) return <Empty title="Trade not found"><Link className="text-brand underline" to="/trades">Back to trades</Link></Empty>
 
+  const ordered_shots = [...shots].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
   const acc = t.account_id ? accountMap.get(t.account_id) : undefined
   const cur = acc?.currency ?? 'SGD'
   const setup = setups.find((s) => s.id === t.setup_id)
@@ -93,19 +97,18 @@ export default function TradeDetail() {
           <Row label="Planned R:R">{rr != null ? `1 : ${rr.toFixed(2)}` : '—'}</Row>
           <Row label="Gross P&L">{money(Number(t.gross_pnl), cur)}</Row>
           <Row label="Commission / Swap">{money(-Number(t.commission), cur)} / {money(Number(t.swap), cur)}</Row>
-          <Row label="Amount risked">{t.risk_amount != null ? money(Number(t.risk_amount), cur) : '—'}</Row>
-          <Row label="Session">{t.session ?? '—'}</Row>
+                    <Row label="Session">{t.session ?? '—'}</Row>
           <Row label="Timeframe">{t.timeframe ?? '—'}</Row>
           <Row label="Opened">{dt(t.open_time)}</Row>
           <Row label="Closed">{dt(t.close_time)}</Row>
           <Row label="Duration">{duration(t.open_time, t.close_time)}</Row>
           <Row label="Setup">{setup ? <span className="chip" style={{ background: setup.color + '33', color: setup.color }}>{setup.name}</span> : '—'}</Row>
           <Row label="Rating"><Stars value={t.rating ?? 0} size={15} /></Row>
-          {setup && setup.rules.length > 0 && (
+          {setupRules(setup).length > 0 && (
             <div className="pt-3">
-              <div className="text-xs text-ink-400 mb-1.5">Rules followed ({t.rules_followed.length}/{setup.rules.length})</div>
+              <div className="text-xs text-ink-400 mb-1.5">Rules followed ({setupRules(setup).filter((x) => t.rules_followed.includes(x)).length}/{setupRules(setup).length})</div>
               <ul className="space-y-1 text-sm">
-                {setup.rules.map((rule) => (
+                {setupRules(setup).map((rule) => (
                   <li key={rule} className="flex gap-2">{t.rules_followed.includes(rule) ? <CheckCircle2 size={16} className="text-win shrink-0 mt-0.5" /> : <X size={16} className="text-loss shrink-0 mt-0.5" />}{rule}</li>
                 ))}
               </ul>
@@ -118,22 +121,29 @@ export default function TradeDetail() {
             <div className="flex border-b border-ink-800">
               {(['shots', 'chart'] as const).map((k) => (
                 <button key={k} onClick={() => setTab(k)} className={`px-4 py-2.5 text-sm font-medium cursor-pointer ${tab === k ? 'text-ink-100 border-b-2 border-brand' : 'text-ink-400'}`}>
-                  {k === 'shots' ? `Screenshots (${shots.length})` : 'Live chart'}
+                  {k === 'shots' ? `My charts (${shots.length})` : 'Live chart'}
                 </button>
               ))}
             </div>
             {tab === 'chart' ? (
-              <div className="h-[420px] sm:h-[520px]"><TradingViewChart symbol={t.symbol} asset={t.asset_class} /></div>
+              <div className="h-[420px] sm:h-[520px]"><TradingViewChart symbol={t.symbol} interval={TF_TO_TV[t.timeframe ?? ''] ?? '15'} /></div>
             ) : shots.length ? (
               <div className="p-3 grid sm:grid-cols-2 gap-3">
-                {shots.map((s) => (
-                  <button key={s.id} onClick={() => setZoom(s.url)} className="rounded-lg overflow-hidden bg-ink-850 cursor-zoom-in">
-                    <img src={s.url} className="w-full h-auto" alt="Trade screenshot" />
-                  </button>
+                {ordered_shots.map((sh, i) => (
+                  <figure key={sh.id} className={ordered_shots.length === 1 || (ordered_shots.length % 2 === 1 && i === 0) ? 'sm:col-span-2' : ''}>
+                    <figcaption className="flex items-center gap-2 mb-1.5 text-xs">
+                      <span className="chip bg-brand-soft text-[#c9bcff] font-bold">{slotLabel(sh.kind)}</span>
+                      {sh.timeframe && <span className="text-ink-300 font-medium">{sh.timeframe}</span>}
+                      <span className="text-ink-600">{SHOT_SLOTS.find((x) => x.kind === sh.kind)?.hint.split(' — ')[1] ?? ''}</span>
+                    </figcaption>
+                    <button onClick={() => setZoom(i)} className="block w-full rounded-lg overflow-hidden bg-ink-850 cursor-zoom-in">
+                      <img src={sh.url} className="w-full h-auto" alt={`${slotLabel(sh.kind)} screenshot`} />
+                    </button>
+                  </figure>
                 ))}
               </div>
             ) : (
-              <div className="p-10 text-center text-sm text-ink-400">No screenshots yet. Click <b>Edit</b> to add some.</div>
+              <div className="p-10 text-center text-sm text-ink-400">No screenshots yet. Click <b>Edit</b> to add your HTF, MTF and LTF charts.</div>
             )}
           </div>
 
@@ -151,9 +161,17 @@ export default function TradeDetail() {
         </div>
       </div>
 
-      {zoom && (
-        <div className="fixed inset-0 z-50 bg-black/90 grid place-items-center p-2 cursor-zoom-out" onClick={() => setZoom(null)}>
-          <img src={zoom} className="max-h-full max-w-full object-contain" alt="Screenshot full size" />
+      {zoom != null && ordered_shots[zoom] && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex flex-col" onClick={() => setZoom(null)}>
+          <div className="flex items-center justify-between px-4 py-3 text-sm">
+            <span><b>{slotLabel(ordered_shots[zoom].kind)}</b> {ordered_shots[zoom].timeframe ?? ''} · {zoom + 1}/{ordered_shots.length}</span>
+            <button className="btn-ghost !p-1.5" aria-label="Close"><X size={20} /></button>
+          </div>
+          <div className="flex-1 min-h-0 flex items-center gap-2 px-2 pb-4">
+            <button className="btn-ghost !p-2 shrink-0" disabled={zoom === 0} onClick={(e) => { e.stopPropagation(); setZoom(zoom - 1) }} aria-label="Previous image"><ChevronLeft size={26} /></button>
+            <img src={ordered_shots[zoom].url} className="flex-1 min-w-0 max-h-full object-contain" alt="Screenshot full size" onClick={(e) => e.stopPropagation()} />
+            <button className="btn-ghost !p-2 shrink-0" disabled={zoom === ordered_shots.length - 1} onClick={(e) => { e.stopPropagation(); setZoom(zoom + 1) }} aria-label="Next image"><ChevronRight size={26} /></button>
+          </div>
         </div>
       )}
     </>

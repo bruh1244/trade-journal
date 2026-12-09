@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ImagePlus, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../lib/data'
 import { supabase } from '../lib/supabase'
-import { calcPips, COMMON_SYMBOLS, detectAssetClass, detectSession, num, pipLabel, plannedRR } from '../lib/calc'
+import { calcPips, detectAssetClass, detectSession, num, pipLabel, plannedRR } from '../lib/calc'
 import { fromLocalInput, money, toLocalInput } from '../lib/format'
 import { deleteScreenshot, listScreenshots, uploadScreenshot } from '../lib/screenshots'
-import type { AssetClass, Screenshot, Side, Trade } from '../lib/types'
+import { setupRules, type AssetClass, type Side, type Trade } from '../lib/types'
+import { supabase as sb } from '../lib/supabase'
+import SymbolPicker from './SymbolPicker'
+import ScreenshotSlots, { emptyShots, shotsFromExisting, type ShotsValue, type SlotKind } from './ScreenshotSlots'
 import { Field, Modal, Segmented, Stars, TagPicker } from './ui'
 
 export const EMOTIONS = ['Calm', 'Confident', 'Focused', 'Patient', 'Neutral', 'Anxious', 'Fearful', 'Greedy', 'FOMO', 'Impatient', 'Frustrated', 'Revenge', 'Overconfident', 'Bored', 'Tired']
@@ -16,7 +18,7 @@ const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1']
 type Form = {
   account_id: string; setup_id: string; symbol: string; asset_class: AssetClass; side: Side
   open_time: string; close_time: string; entry_price: string; exit_price: string; size: string
-  stop_loss: string; take_profit: string; gross_pnl: string; commission: string; swap: string; risk_amount: string
+  stop_loss: string; take_profit: string; gross_pnl: string; commission: string; swap: string
   session: string; timeframe: string; rating: number; emotions_before: string[]; emotions_after: string[]
   mistakes: string[]; tags: string[]; rules_followed: string[]; notes: string
 }
@@ -29,7 +31,7 @@ function toForm(t: Trade | undefined, defaultAccount: string): Form {
     open_time: toLocalInput(t?.open_time ?? new Date().toISOString()), close_time: toLocalInput(t?.close_time ?? new Date().toISOString()),
     entry_price: s(t?.entry_price), exit_price: s(t?.exit_price), size: s(t?.size),
     stop_loss: s(t?.stop_loss), take_profit: s(t?.take_profit), gross_pnl: s(t?.gross_pnl),
-    commission: t ? s(t.commission) : '', swap: t ? s(t.swap) : '', risk_amount: s(t?.risk_amount),
+    commission: t ? s(t.commission) : '', swap: t ? s(t.swap) : '',
     session: t?.session ?? '', timeframe: t?.timeframe ?? '', rating: t?.rating ?? 0,
     emotions_before: t?.emotions_before ?? [], emotions_after: t?.emotions_after ?? [], mistakes: t?.mistakes ?? [],
     tags: t?.tags ?? [], rules_followed: t?.rules_followed ?? [], notes: t?.notes ?? '',
@@ -43,40 +45,36 @@ export default function TradeForm() {
   const editing = tradeFormOpen.trade
   const defaultAccount = accountId !== 'all' ? accountId : accounts.find((a) => !a.archived)?.id ?? ''
   const [f, setF] = useState<Form>(() => toForm(editing, defaultAccount))
-  const [files, setFiles] = useState<File[]>([])
-  const [existing, setExisting] = useState<(Screenshot & { url: string })[]>([])
+  const [shots, setShots] = useState<ShotsValue>(() => emptyShots())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!tradeFormOpen.open) return
-    setF(toForm(editing, defaultAccount)); setFiles([]); setError(''); setExisting([])
-    if (editing) listScreenshots(editing.id).then(setExisting).catch(() => {})
+    setF(toForm(editing, defaultAccount)); setError(''); setShots(emptyShots())
+    if (editing) listScreenshots(editing.id).then((l) => setShots(shotsFromExisting(l))).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tradeFormOpen])
 
-  // Paste screenshots straight from the clipboard.
-  useEffect(() => {
-    if (!tradeFormOpen.open) return
-    const onPaste = (e: ClipboardEvent) => {
-      const imgs = [...(e.clipboardData?.files ?? [])].filter((x) => x.type.startsWith('image/'))
-      if (imgs.length) { e.preventDefault(); setFiles((prev) => [...prev, ...imgs]) }
-    }
-    window.addEventListener('paste', onPaste)
-    return () => window.removeEventListener('paste', onPaste)
-  }, [tradeFormOpen.open])
-
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }))
-  const previews = useMemo(() => files.map((x) => URL.createObjectURL(x)), [files])
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews])
 
   const account = accounts.find((a) => a.id === f.account_id)
   const setup = setups.find((s) => s.id === f.setup_id)
   const pips = calcPips(f.symbol, f.asset_class, f.side, n(f.entry_price), n(f.exit_price))
   const net = num(f.gross_pnl) - num(f.commission) + num(f.swap)
   const rr = plannedRR({ entry_price: n(f.entry_price), stop_loss: n(f.stop_loss), take_profit: n(f.take_profit) })
-  const recentSymbols = useMemo(() => [...new Set([...trades.map((t) => t.symbol), ...COMMON_SYMBOLS])], [trades])
+  const rResult = (() => {
+    const e = n(f.entry_price), x = n(f.exit_price), sl = n(f.stop_loss)
+    if (e == null || x == null || sl == null || e === sl) return null
+    return (f.side === 'long' ? x - e : e - x) / Math.abs(e - sl)
+  })()
+  const rules = setupRules(setup)
+  const recentSymbols = useMemo(() => {
+    const count = new Map<string, number>()
+    for (const t of trades.slice(0, 300)) count.set(t.symbol, (count.get(t.symbol) ?? 0) + 1)
+    return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k)
+  }, [trades])
   const allTags = useMemo(() => [...new Set(trades.flatMap((t) => t.tags))].slice(0, 20), [trades])
   const customEmotions = useMemo(() => [...new Set(trades.flatMap((t) => [...t.emotions_before, ...t.emotions_after]))], [trades])
   const customMistakes = useMemo(() => [...new Set(trades.flatMap((t) => t.mistakes))], [trades])
@@ -93,7 +91,7 @@ export default function TradeForm() {
       open_time: open, close_time: fromLocalInput(f.close_time),
       entry_price: n(f.entry_price), exit_price: n(f.exit_price), size: n(f.size),
       stop_loss: n(f.stop_loss), take_profit: n(f.take_profit),
-      gross_pnl: num(f.gross_pnl), commission: num(f.commission), swap: num(f.swap), risk_amount: n(f.risk_amount),
+      gross_pnl: num(f.gross_pnl), commission: num(f.commission), swap: num(f.swap),
       pips, session: f.session || detectSession(open), timeframe: f.timeframe || null, rating: f.rating || null,
       emotions_before: f.emotions_before, emotions_after: f.emotions_after, mistakes: f.mistakes,
       tags: f.tags, rules_followed: f.rules_followed, notes: f.notes || null,
@@ -108,7 +106,15 @@ export default function TradeForm() {
         if (error) throw error
         id = data.id
       }
-      for (const file of files) await uploadScreenshot(session!.user.id, id!, file)
+      const uid = session!.user.id
+      for (const k of ['htf', 'mtf', 'ltf', 'result'] as SlotKind[]) {
+        const slot = shots.slots[k]
+        if (slot.removed) await deleteScreenshot(slot.removed)
+        if (slot.file) await uploadScreenshot(uid, id!, slot.file, k, slot.timeframe || null)
+        else if (slot.existing && (slot.existing.timeframe ?? '') !== slot.timeframe) await sb.from('trade_screenshots').update({ timeframe: slot.timeframe || null }).eq('id', slot.existing.id)
+      }
+      for (const r of shots.extraRemoved) await deleteScreenshot(r)
+      for (const file of shots.extra) await uploadScreenshot(uid, id!, file, 'other')
       await reload()
       closeTradeForm()
       navigate(`/trades/${id}`)
@@ -129,13 +135,9 @@ export default function TradeForm() {
         )}
 
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Field label="Pair / symbol" className="col-span-2">
-            <input
-              className="field uppercase" list="symbols" value={f.symbol} placeholder="EURUSD" autoFocus={!editing}
-              onChange={(e) => { const v = e.target.value; setF((p) => ({ ...p, symbol: v, asset_class: detectAssetClass(v) })) }}
-            />
-            <datalist id="symbols">{recentSymbols.map((s) => <option key={s} value={s} />)}</datalist>
-          </Field>
+          <div className="col-span-2"><span className="label">Pair / symbol</span>
+            <SymbolPicker value={f.symbol} recent={recentSymbols} onChange={(v) => setF((p) => ({ ...p, symbol: v, asset_class: detectAssetClass(v) }))} />
+          </div>
           <div className="col-span-2">
             <span className="label">Direction</span>
             <Segmented value={f.side} onChange={(v) => set('side', v)} options={[
@@ -179,17 +181,18 @@ export default function TradeForm() {
           </Field>
         </section>
 
-        <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <section className="grid grid-cols-3 gap-3">
           <Field label={`P&L (${account?.currency ?? 'SGD'})`}>
             <input className="field" type="number" step="any" inputMode="decimal" value={f.gross_pnl} onChange={(e) => set('gross_pnl', e.target.value)} placeholder="-45.20" />
           </Field>
           <Field label="Commission"><input className="field" type="number" step="any" inputMode="decimal" value={f.commission} onChange={(e) => set('commission', e.target.value)} placeholder="0" /></Field>
           <Field label="Swap"><input className="field" type="number" step="any" inputMode="decimal" value={f.swap} onChange={(e) => set('swap', e.target.value)} placeholder="0" /></Field>
-          <Field label="Amount risked"><input className="field" type="number" step="any" inputMode="decimal" value={f.risk_amount} onChange={(e) => set('risk_amount', e.target.value)} placeholder="for R-multiple" /></Field>
-          <div className="col-span-2 sm:col-span-4 flex flex-wrap gap-x-6 gap-y-1 text-sm rounded-lg bg-ink-850 px-3 py-2">
+          <div className="col-span-3 flex flex-wrap gap-x-6 gap-y-1 text-sm rounded-lg bg-ink-850 px-3 py-2">
             <span className="text-ink-400">Net P&L <b className={net > 0 ? 'text-win' : net < 0 ? 'text-loss' : ''}>{money(net, account?.currency ?? 'SGD', { sign: true })}</b></span>
             <span className="text-ink-400">{pipLabel(f.asset_class, f.symbol) === 'pips' ? 'Pips' : 'Points'} <b className="text-ink-100">{pips ?? '—'}</b></span>
             <span className="text-ink-400">Planned R:R <b className="text-ink-100">{rr != null ? `1 : ${rr.toFixed(2)}` : '—'}</b></span>
+            <span className="text-ink-400">Result <b className="text-ink-100">{rResult != null ? `${rResult.toFixed(2)}R` : '—'}</b></span>
+            <span className="w-full text-xs text-ink-600">R = how many times your stop-loss distance you made or lost. Fill in entry, exit and stop loss to see it.</span>
           </div>
         </section>
 
@@ -203,18 +206,23 @@ export default function TradeForm() {
             <span className="label">Trade rating</span>
             <div className="h-[38px] flex items-center"><Stars value={f.rating} onChange={(v) => set('rating', v)} size={22} /></div>
           </div>
-          {setup && setup.rules.length > 0 && (
-            <div className="sm:col-span-2">
-              <span className="label">Rules I followed</span>
-              <div className="grid sm:grid-cols-2 gap-1.5">
-                {setup.rules.map((r) => (
-                  <label key={r} className="flex items-center gap-2 text-sm rounded-lg bg-ink-850 px-3 py-2 cursor-pointer">
-                    <input type="checkbox" className="accent-[#7c5cff]" checked={f.rules_followed.includes(r)}
-                      onChange={(e) => set('rules_followed', e.target.checked ? [...f.rules_followed, r] : f.rules_followed.filter((x) => x !== r))} />
-                    {r}
-                  </label>
-                ))}
-              </div>
+          {setup && rules.length > 0 && (
+            <div className="sm:col-span-2 space-y-3">
+              {([['Entry rules', setup.entry_rules], ['Exit rules', setup.exit_rules], ['Risk rules', setup.risk_rules], ['Rules', (setup.rules ?? []).filter((r) => !setup.entry_rules?.includes(r) && !setup.exit_rules?.includes(r) && !setup.risk_rules?.includes(r))]] as [string, string[]][])
+                .filter(([, list]) => list?.length).map(([title, list]) => (
+                <div key={title}>
+                  <span className="label">{title} — tick the ones you followed</span>
+                  <div className="grid sm:grid-cols-2 gap-1.5">
+                    {list.map((r) => (
+                      <label key={r} className="flex items-center gap-2 text-sm rounded-lg bg-ink-850 px-3 py-2 cursor-pointer">
+                        <input type="checkbox" className="accent-[#7c5cff]" checked={f.rules_followed.includes(r)}
+                          onChange={(e) => set('rules_followed', e.target.checked ? [...f.rules_followed, r] : f.rules_followed.filter((x) => x !== r))} />
+                        {r}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </section>
@@ -231,28 +239,8 @@ export default function TradeForm() {
         </Field>
 
         <section>
-          <span className="label">Screenshots <span className="text-ink-600">(you can also paste with Ctrl+V)</span></span>
-          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-            {existing.map((s) => (
-              <div key={s.id} className="relative group aspect-video rounded-lg overflow-hidden bg-ink-850">
-                <img src={s.url} className="w-full h-full object-cover" />
-                <button type="button" className="absolute top-1 right-1 rounded-md bg-black/70 p-1 text-loss"
-                  onClick={async () => { if (confirm('Delete this screenshot?')) { await deleteScreenshot(s); setExisting((x) => x.filter((y) => y.id !== s.id)) } }}>
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-            {previews.map((u, i) => (
-              <div key={u} className="relative aspect-video rounded-lg overflow-hidden bg-ink-850 ring-1 ring-brand/50">
-                <img src={u} className="w-full h-full object-cover" />
-                <button type="button" className="absolute top-1 right-1 rounded-md bg-black/70 p-1 text-loss" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))}><Trash2 size={14} /></button>
-              </div>
-            ))}
-            <label className="aspect-video rounded-lg border border-dashed border-ink-600 flex flex-col items-center justify-center gap-1 text-xs text-ink-400 cursor-pointer hover:border-brand hover:text-ink-100">
-              <ImagePlus size={20} /> Add image
-              <input type="file" accept="image/*" multiple hidden onChange={(e) => { const picked = [...(e.target.files ?? [])]; setFiles((x) => [...x, ...picked]); e.target.value = '' }} />
-            </label>
-          </div>
+          <span className="label">Chart screenshots <span className="text-ink-600">— click a box, then paste (Ctrl+V), drop or pick an image</span></span>
+          <ScreenshotSlots value={shots} onChange={setShots} enabled={tradeFormOpen.open} />
         </section>
 
         {error && <div className="text-sm text-loss">{error}</div>}

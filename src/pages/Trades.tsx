@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircle2 } from 'lucide-react'
-import { baseNet, computeStats, outcome, rMultiple } from '../lib/calc'
+import { CheckCircle2, LayoutGrid, List } from 'lucide-react'
+import { baseNet, computeStats, dayKey, outcome, rMultiple } from '../lib/calc'
+import { useCovers, type CoverPref } from '../lib/useCovers'
+import TradeCard from '../components/TradeCard'
 import { useData } from '../lib/data'
 import { duration, money, pct, pnlColor } from '../lib/format'
 import { Filters, PageHeader } from '../components/Layout'
 import { Empty, Stars } from '../components/ui'
 
 export default function Trades() {
-  const { filtered, accountMap, setups, openTradeForm } = useData()
+  const { filtered, accountMap, setups, openTradeForm, trades } = useData()
+  const [view, setView] = useState<'gallery' | 'table'>(() => (localStorage.getItem('flow.tradesView') as 'gallery' | 'table') ?? 'gallery')
+  const [pref, setPref] = useState<CoverPref>(() => (localStorage.getItem('flow.cover') as CoverPref) ?? 'ltf')
+  const [limit, setLimit] = useState(36)
   const [q, setQ] = useState('')
   const [result, setResult] = useState<'all' | 'win' | 'loss' | 'be'>('all')
   const [side, setSide] = useState<'all' | 'long' | 'short'>('all')
@@ -23,6 +28,17 @@ export default function Trades() {
     .filter((t) => setup === 'all' || (setup === 'none' ? !t.setup_id : t.setup_id === setup))
     .sort((a, b) => b.open_time.localeCompare(a.open_time)), [filtered, q, result, side, setup, accountMap])
   const s = computeStats(rows, accountMap)
+  const shown = rows.slice(0, limit)
+  const { covers } = useCovers(view === 'gallery' ? shown : [], pref, trades)
+  const days = useMemo(() => {
+    const out: { day: string; trades: typeof rows }[] = []
+    for (const t of shown) {
+      const k = dayKey(t.open_time)
+      if (out.at(-1)?.day === k) out.at(-1)!.trades.push(t)
+      else out.push({ day: k, trades: [t] })
+    }
+    return out
+  }, [shown])
 
   return (
     <>
@@ -39,12 +55,47 @@ export default function Trades() {
           <option value="all">All setups</option><option value="none">No setup</option>
           {setups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
+        <div className="flex gap-2 sm:ml-auto">
+          {view === 'gallery' && (
+            <select className="field !w-auto" value={pref} onChange={(e) => { setPref(e.target.value as CoverPref); localStorage.setItem('flow.cover', e.target.value) }} aria-label="Card picture">
+              <option value="htf">Show HTF chart</option><option value="mtf">Show MTF chart</option><option value="ltf">Show LTF chart</option><option value="result">Show result screenshot</option>
+            </select>
+          )}
+          <div className="flex rounded-lg border border-ink-700 p-0.5">
+            {([['gallery', LayoutGrid, 'Gallery'], ['table', List, 'Table']] as const).map(([k, Icon, label]) => (
+              <button key={k} onClick={() => { setView(k); localStorage.setItem('flow.tradesView', k) }} aria-label={label}
+                className={`rounded-md px-2.5 py-1.5 cursor-pointer ${view === k ? 'bg-ink-700 text-ink-100' : 'text-ink-400'}`}><Icon size={16} /></button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {!rows.length ? (
         <Empty title="No trades match">
           <button className="btn-primary mt-3" onClick={() => openTradeForm()}>Add a trade</button>
         </Empty>
+      ) : view === 'gallery' ? (
+        <div className="space-y-6">
+          {days.map(({ day, trades: dts }) => {
+            const ds = computeStats(dts, accountMap)
+            return (
+              <section key={day}>
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5 border-b border-ink-800 pb-2">
+                  <h2 className="font-semibold">{new Date(day + 'T00:00').toLocaleDateString('en-SG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h2>
+                  <div className="flex gap-3 text-sm">
+                    <span className="text-ink-400">{ds.count} trade{ds.count > 1 ? 's' : ''}</span>
+                    <span className="text-ink-400">{pct(ds.winRate, 0)} win</span>
+                    <span className={`font-semibold ${pnlColor(ds.net)}`}>{money(ds.net, undefined, { sign: true })}</span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
+                  {dts.map((t) => <TradeCard key={t.id} t={t} cover={covers.get(t.id)} />)}
+                </div>
+              </section>
+            )
+          })}
+          {rows.length > limit && <div className="text-center"><button className="btn-outline" onClick={() => setLimit((l) => l + 36)}>Show more trades</button></div>}
+        </div>
       ) : (
         <>
           {/* Phone: cards */}

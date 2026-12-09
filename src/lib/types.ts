@@ -18,10 +18,25 @@ export interface Setup {
   id: string
   name: string
   description: string | null
-  rules: string[]
+  rules: string[] // legacy; new setups use entry/exit/risk rules
   color: string
+  category: string | null
+  timeframes: string[]
+  sessions: string[]
+  pairs: string[]
+  entry_rules: string[]
+  exit_rules: string[]
+  risk_rules: string[]
+  image_path: string | null
   created_at: string
 }
+
+export function setupRules(s: Setup | undefined): string[] {
+  if (!s) return []
+  return [...new Set([...(s.entry_rules ?? []), ...(s.exit_rules ?? []), ...(s.risk_rules ?? []), ...(s.rules ?? [])])]
+}
+
+export type ShotKind = "htf" | "mtf" | "ltf" | "result" | "other"
 
 export interface Trade {
   id: string
@@ -59,6 +74,8 @@ export interface Trade {
 export interface Screenshot {
   id: string
   trade_id: string
+  kind: ShotKind
+  timeframe: string | null
   path: string
   caption: string | null
   created_at: string

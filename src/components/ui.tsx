@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Star, X } from 'lucide-react'
+import { Info, Star, X } from 'lucide-react'
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -77,11 +77,21 @@ export function TagPicker({ value, onChange, suggestions, tone = 'brand', placeh
   )
 }
 
-export function StatCard({ label, value, sub, valueClass = '', children }: { label: string; value: ReactNode; sub?: ReactNode; valueClass?: string; children?: ReactNode }) {
+export function Hint({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="relative inline-flex align-middle" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" className="text-ink-600 hover:text-ink-300 cursor-help" aria-label={text} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((o) => !o) }}><Info size={13} /></button>
+      {open && <span className="absolute z-40 left-1/2 -translate-x-1/2 top-5 w-60 rounded-lg bg-ink-700 border border-ink-600 p-2.5 text-xs font-normal normal-case tracking-normal text-ink-100 shadow-xl leading-relaxed text-left">{text}</span>}
+    </span>
+  )
+}
+
+export function StatCard({ label, value, sub, valueClass = '', children, hint }: { label: string; value: ReactNode; sub?: ReactNode; valueClass?: string; children?: ReactNode; hint?: string }) {
   return (
     <div className="card p-4 flex items-center justify-between gap-3 min-w-0">
       <div className="min-w-0">
-        <div className="text-xs text-ink-400 font-medium">{label}</div>
+        <div className="text-xs text-ink-400 font-medium flex items-center gap-1">{label}{hint && <Hint text={hint} />}</div>
         <div className={`text-xl sm:text-2xl font-semibold mt-1 truncate ${valueClass}`}>{value}</div>
         {sub && <div className="text-xs text-ink-400 mt-1">{sub}</div>}
       </div>

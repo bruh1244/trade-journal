@@ -49,3 +49,13 @@ export function toLocalInput(iso: string | null | undefined): string {
 export function fromLocalInput(v: string): string | null {
   return v ? new Date(v).toISOString() : null
 }
+
+/** Profit factor in words instead of "∞". */
+export function pfText(s: { wins: number; losses: number; profitFactor: number }): string {
+  if (!s.wins && !s.losses) return '—'
+  if (!s.losses) return 'No losses'
+  if (!s.wins) return '0.00'
+  return s.profitFactor.toFixed(2)
+}
+
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

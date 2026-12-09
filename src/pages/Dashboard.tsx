@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, Cell, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts'
 import { baseNet, computeStats, dailyTotals, flowScore } from '../lib/calc'
 import { useData } from '../lib/data'
-import { money, pct, pnlColor, ratio } from '../lib/format'
+import { money, pct, pfText, plural, pnlColor, ratio } from '../lib/format'
 import PnlCalendar from '../components/PnlCalendar'
 import { Filters, PageHeader } from '../components/Layout'
-import { StatCard } from '../components/ui'
+import { Hint, StatCard } from '../components/ui'
+import { HINTS } from '../lib/glossary'
 
 const tip = { contentStyle: { background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: 12 }, labelStyle: { color: '#a3abc0' } }
 
@@ -79,13 +80,13 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-cols-2 xl:grid-cols-5 gap-3 mb-4">
-        <StatCard label="Net P&L" value={money(s.net)} valueClass={pnlColor(s.net)} sub={`${s.count} trades`} />
-        <StatCard label="Trade win %" value={pct(s.winRate)}><Gauge wins={s.wins} losses={s.losses} be={s.breakeven} /></StatCard>
-        <StatCard label="Profit factor" value={ratio(s.profitFactor)}><Donut value={winShare} /></StatCard>
-        <StatCard label="Day win %" value={pct(s.dayWinRate)} sub={`${s.tradingDays} trading days`} />
+        <StatCard label="Net P&L" hint={HINTS.net} value={money(s.net)} valueClass={pnlColor(s.net)} sub={plural(s.count, 'trade')} />
+        <StatCard label="Trade win %" hint={HINTS.winRate} value={pct(s.winRate)}><Gauge wins={s.wins} losses={s.losses} be={s.breakeven} /></StatCard>
+        <StatCard label="Profit factor" hint={HINTS.profitFactor} value={pfText(s)}><Donut value={winShare} /></StatCard>
+        <StatCard label="Day win %" hint={HINTS.dayWin} value={pct(s.dayWinRate)} sub={plural(s.tradingDays, 'trading day')} />
         <div className="card p-4 col-span-2 xl:col-span-1">
-          <div className="text-xs text-ink-400 font-medium">Avg win / avg loss</div>
-          <div className="text-xl sm:text-2xl font-semibold mt-1">{ratio(s.winLossRatio)}</div>
+          <div className="text-xs text-ink-400 font-medium flex items-center gap-1">Avg win / avg loss <Hint text={HINTS.winLoss} /></div>
+          <div className="text-xl sm:text-2xl font-semibold mt-1">{s.wins && s.losses ? ratio(s.winLossRatio) : "—"}</div>
           <div className="flex h-1.5 rounded-full overflow-hidden mt-2 bg-ink-800">
             <div className="bg-win" style={{ width: `${avgTotal ? (s.avgWin / avgTotal) * 100 : 0}%` }} />
             <div className="bg-loss flex-1" style={{ opacity: avgTotal ? 1 : 0 }} />
@@ -95,11 +96,11 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Account balance" value={money(startBal + s.net)} sub={startBal ? `Started at ${money(startBal)}` : 'Set starting balances in Settings'} />
-        <StatCard label="Expectancy / trade" value={money(s.expectancy)} valueClass={pnlColor(s.expectancy)} sub={s.avgR != null ? `Avg ${s.avgR.toFixed(2)}R` : undefined} />
-        <StatCard label="Max drawdown" value={money(s.maxDrawdown)} valueClass={s.maxDrawdown < 0 ? 'text-loss' : ''} sub={`Largest loss ${money(s.largestLoss)}`} />
+        <StatCard label="Account balance" hint={HINTS.balance} value={money(startBal + s.net)} sub={startBal ? `Started at ${money(startBal)}` : 'Set starting balances in Settings'} />
+        <StatCard label="Expectancy / trade" hint={HINTS.expectancy} value={money(s.expectancy)} valueClass={pnlColor(s.expectancy)} sub={s.avgR != null ? `Avg ${s.avgR.toFixed(2)}R` : undefined} />
+        <StatCard label="Max drawdown" hint={HINTS.drawdown} value={money(s.maxDrawdown)} valueClass={s.maxDrawdown < 0 ? 'text-loss' : ''} sub={`Largest loss ${money(s.largestLoss)}`} />
         <div className="card p-4">
-          <div className="text-xs text-ink-400 font-medium">Current streak</div>
+          <div className="text-xs text-ink-400 font-medium flex items-center gap-1">Current streak <Hint text={HINTS.streak} /></div>
           <div className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
             {[['Days', s.currentDayStreak], ['Trades', s.currentTradeStreak]].map(([l, v]) => (
               <div key={l} className="flex items-center gap-2">
@@ -115,7 +116,7 @@ export default function Dashboard() {
         <PnlCalendar />
         <div className="grid gap-4">
           <div className="card p-4">
-            <div className="flex justify-between items-center"><h3 className="font-semibold text-sm">Flow score</h3><span className="text-xs text-ink-400">0–100</span></div>
+            <div className="flex justify-between items-center"><h3 className="font-semibold text-sm flex items-center gap-1">Flow score <Hint text={HINTS.score} /></h3><span className="text-xs text-ink-400">0–100</span></div>
             <div className="h-48">
               <ResponsiveContainer>
                 <RadarChart data={Object.entries(score.parts).map(([k, v]) => ({ k, v: Math.round(v) }))} outerRadius="70%">
