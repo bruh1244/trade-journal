@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom'
 import { useData } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { calcPips, detectAssetClass, detectSession, num, pipLabel, plannedRR } from '../lib/calc'
-import { fromLocalInput, money, toLocalInput } from '../lib/format'
+import { fromLocalInput, money, pnlColor, toLocalInput } from '../lib/format'
 import { deleteScreenshot, listScreenshots, uploadScreenshot } from '../lib/screenshots'
 import { setupRules, type AssetClass, type Side, type Trade } from '../lib/types'
 import { supabase as sb } from '../lib/supabase'
 import SymbolPicker from './SymbolPicker'
+import { TVWidget } from './TradingViewChart'
+import { tvSymbol } from '../lib/symbols'
+import { estimatePnl } from '../lib/fx'
 import ScreenshotSlots, { emptyShots, shotsFromExisting, type ShotsValue, type SlotKind } from './ScreenshotSlots'
 import { Field, Modal, Segmented, Stars, TagPicker } from './ui'
 
 export const EMOTIONS = ['Calm', 'Confident', 'Focused', 'Patient', 'Neutral', 'Anxious', 'Fearful', 'Greedy', 'FOMO', 'Impatient', 'Frustrated', 'Revenge', 'Overconfident', 'Bored', 'Tired']
 export const MISTAKES = ['No mistakes', 'Entered early', 'Entered late', 'Chased entry', 'Moved stop loss', 'No stop loss', 'Oversized', 'Closed too early', 'Held too long', 'Against my plan', 'Revenge trade', 'Overtrading', 'Ignored news']
-const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1']
 
 type Form = {
   account_id: string; setup_id: string; symbol: string; asset_class: AssetClass; side: Side
@@ -46,13 +48,16 @@ export default function TradeForm() {
   const defaultAccount = accountId !== 'all' ? accountId : accounts.find((a) => !a.archived)?.id ?? ''
   const [f, setF] = useState<Form>(() => toForm(editing, defaultAccount))
   const [shots, setShots] = useState<ShotsValue>(() => emptyShots())
+  // P&L is filled in automatically from prices + lot size until you type your own number.
+  const [pnlTouched, setPnlTouched] = useState(false)
+  const [est, setEst] = useState<{ value?: number; note?: string; error?: string; loading?: boolean }>({})
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!tradeFormOpen.open) return
-    setF(toForm(editing, defaultAccount)); setError(''); setShots(emptyShots())
+    setF(toForm(editing, defaultAccount)); setError(''); setShots(emptyShots()); setPnlTouched(!!editing); setEst({})
     if (editing) listScreenshots(editing.id).then((l) => setShots(shotsFromExisting(l))).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tradeFormOpen])
@@ -70,6 +75,24 @@ export default function TradeForm() {
     return (f.side === 'long' ? x - e : e - x) / Math.abs(e - sl)
   })()
   const rules = setupRules(setup)
+  const accCurrency = account?.currency ?? 'SGD'
+
+  useEffect(() => {
+    if (!tradeFormOpen.open) return
+    let cancelled = false
+    const date = (f.close_time || f.open_time || new Date().toISOString()).slice(0, 10)
+    const timer = setTimeout(async () => {
+      setEst((e) => ({ ...e, loading: true }))
+      const r = await estimatePnl({ symbol: f.symbol, asset: f.asset_class, side: f.side, entry: n(f.entry_price), exit: n(f.exit_price), lots: n(f.size), accountCurrency: accCurrency, date })
+      if (cancelled) return
+      if ('value' in r) {
+        setEst({ value: r.value, note: r.note })
+        if (!pnlTouched) setF((p) => ({ ...p, gross_pnl: String(r.value) }))
+      } else setEst({ error: r.error })
+    }, 350)
+    return () => { cancelled = true; clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tradeFormOpen.open, f.symbol, f.asset_class, f.side, f.entry_price, f.exit_price, f.size, f.close_time, accCurrency, pnlTouched])
   const recentSymbols = useMemo(() => {
     const count = new Map<string, number>()
     for (const t of trades.slice(0, 300)) count.set(t.symbol, (count.get(t.symbol) ?? 0) + 1)
@@ -138,6 +161,11 @@ export default function TradeForm() {
           <div className="col-span-2"><span className="label">Pair / symbol</span>
             <SymbolPicker value={f.symbol} recent={recentSymbols} onChange={(v) => setF((p) => ({ ...p, symbol: v, asset_class: detectAssetClass(v) }))} />
           </div>
+          {f.symbol && (
+            <div className="col-span-2 sm:col-span-4 rounded-lg bg-ink-850 border border-ink-800 h-[5.75rem] overflow-hidden" aria-label="Current price">
+              <TVWidget key={f.symbol} script="embed-widget-single-quote.js" config={{ symbol: tvSymbol(f.symbol), width: '100%', isTransparent: true, colorTheme: 'dark', locale: 'en' }} />
+            </div>
+          )}
           <div className="col-span-2">
             <span className="label">Direction</span>
             <Segmented value={f.side} onChange={(v) => set('side', v)} options={[
@@ -174,16 +202,12 @@ export default function TradeForm() {
               {['Asia', 'London', 'London/NY', 'New York'].map((s) => <option key={s}>{s}</option>)}
             </select>
           </Field>
-          <Field label="Timeframe">
-            <select className="field" value={f.timeframe} onChange={(e) => set('timeframe', e.target.value)}>
-              <option value="">—</option>{TIMEFRAMES.map((s) => <option key={s}>{s}</option>)}
-            </select>
-          </Field>
         </section>
 
         <section className="grid grid-cols-3 gap-3">
-          <Field label={`P&L (${account?.currency ?? 'SGD'})`}>
-            <input className="field" type="number" step="any" inputMode="decimal" value={f.gross_pnl} onChange={(e) => set('gross_pnl', e.target.value)} placeholder="-45.20" />
+          <Field label={`P&L (${accCurrency})${pnlTouched ? '' : ' — auto'}`}>
+            <input className={`field ${!pnlTouched && est.value != null ? '!border-brand/60' : ''}`} type="number" step="any" inputMode="decimal" value={f.gross_pnl}
+              onChange={(e) => { setPnlTouched(true); set('gross_pnl', e.target.value) }} placeholder="auto" />
           </Field>
           <Field label="Commission"><input className="field" type="number" step="any" inputMode="decimal" value={f.commission} onChange={(e) => set('commission', e.target.value)} placeholder="0" /></Field>
           <Field label="Swap"><input className="field" type="number" step="any" inputMode="decimal" value={f.swap} onChange={(e) => set('swap', e.target.value)} placeholder="0" /></Field>
@@ -192,6 +216,16 @@ export default function TradeForm() {
             <span className="text-ink-400">{pipLabel(f.asset_class, f.symbol) === 'pips' ? 'Pips' : 'Points'} <b className="text-ink-100">{pips ?? '—'}</b></span>
             <span className="text-ink-400">Planned R:R <b className="text-ink-100">{rr != null ? `1 : ${rr.toFixed(2)}` : '—'}</b></span>
             <span className="text-ink-400">Result <b className="text-ink-100">{rResult != null ? `${rResult.toFixed(2)}R` : '—'}</b></span>
+            <span className="w-full text-xs text-ink-400">
+              {est.value != null ? (
+                <>
+                  Calculated from lots × price move: <b className={pnlColor(est.value)}>{money(est.value, accCurrency, { sign: true })}</b>
+                  {est.note && <span className="text-ink-600"> ({est.note}, daily rate)</span>}
+                  {pnlTouched && Number(f.gross_pnl) !== est.value && <button type="button" className="ml-2 text-brand underline cursor-pointer" onClick={() => { setPnlTouched(false); set('gross_pnl', String(est.value)) }}>use this</button>}
+                  {!pnlTouched && <span className="text-ink-600"> — type over it if your broker shows a different number.</span>}
+                </>
+              ) : est.error ? est.error : f.symbol ? 'Fill in lot size, entry and exit to calculate the P&L automatically.' : ''}
+            </span>
             <span className="w-full text-xs text-ink-600">R = how many times your stop-loss distance you made or lost. Fill in entry, exit and stop loss to see it.</span>
           </div>
         </section>

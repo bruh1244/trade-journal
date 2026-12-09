@@ -62,7 +62,7 @@ export default function PnlCalendar() {
               return (
                 <button
                   key={k}
-                  onClick={() => navigate(`/journal?day=${k}`)}
+                  onClick={() => navigate(`/trades?day=${k}`)}
                   className={`relative min-h-14 sm:min-h-20 rounded-lg border p-1 sm:p-2 text-left transition hover:ring-1 hover:ring-brand/60 ${tone} ${inMonth ? '' : 'opacity-35'}`}
                 >
                   <div className="text-[0.625rem] sm:text-xs text-ink-400 text-right">{format(d, 'd')}</div>

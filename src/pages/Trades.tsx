@@ -1,7 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { CheckCircle2, LayoutGrid, List } from 'lucide-react'
-import { baseNet, computeStats, dayKey, outcome, rMultiple } from '../lib/calc'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { CalendarDays, CheckCircle2, LayoutGrid, List } from 'lucide-react'
+import { format } from 'date-fns'
+import DaySection from '../components/DaySection'
+import { supabase } from '../lib/supabase'
+import type { DailyJournal } from '../lib/types'
+import { baseNet, computeStats, dayKey, outcome, rMultiple, tradeDay } from '../lib/calc'
 import { X } from 'lucide-react'
 import { useCovers, type CoverPref } from '../lib/useCovers'
 import TradeCard from '../components/TradeCard'
@@ -12,7 +16,12 @@ import { Empty, Stars } from '../components/ui'
 
 export default function Trades() {
   const { filtered, accountMap, setups, openTradeForm, trades } = useData()
-  const [view, setView] = useState<'gallery' | 'table'>(() => (localStorage.getItem('flow.tradesView') as 'gallery' | 'table') ?? 'gallery')
+  type View = 'days' | 'gallery' | 'table'
+  const [params] = useSearchParams()
+  const focusDay = params.get('day')
+  const [view, setView] = useState<View>(() => (focusDay ? 'days' : (localStorage.getItem('flow.tradesView2') as View) ?? 'days'))
+  const [journals, setJournals] = useState<Map<string, DailyJournal>>(new Map())
+  const [dayLimit, setDayLimit] = useState(10)
   const [pref, setPref] = useState<CoverPref>(() => (localStorage.getItem('flow.cover') as CoverPref) ?? 'ltf')
   const [limit, setLimit] = useState(48)
   const [from, setFrom] = useState('')
@@ -33,11 +42,37 @@ export default function Trades() {
     .sort((a, b) => b.open_time.localeCompare(a.open_time)), [filtered, q, result, side, setup, accountMap, from, to])
   const s = computeStats(rows, accountMap)
   const shown = rows.slice(0, limit)
-  const { covers } = useCovers(view === 'gallery' ? shown : [], pref, trades)
+
+  useEffect(() => {
+    supabase.from('daily_journals').select('*').order('day', { ascending: false }).then(({ data }) => setJournals(new Map((data ?? []).map((j) => [j.day, j as DailyJournal]))))
+  }, [])
+
+  // Days view: every day with trades (after filters) plus days that only have a journal entry, newest first.
+  const filtersOn = !!(q || result !== 'all' || side !== 'all' || setup !== 'all')
+  const allDays = useMemo(() => {
+    const byDay = new Map<string, typeof rows>()
+    for (const t of rows) { const k = tradeDay(t); byDay.set(k, [...(byDay.get(k) ?? []), t]) }
+    for (const list of byDay.values()) list.sort((a, b) => a.open_time.localeCompare(b.open_time) || a.created_at.localeCompare(b.created_at))
+    const keys = new Set(byDay.keys())
+    if (!filtersOn) {
+      for (const d of journals.keys()) if ((!from || d >= from) && (!to || d <= to)) keys.add(d)
+      keys.add(format(new Date(), 'yyyy-MM-dd'))
+    }
+    if (focusDay) keys.add(focusDay)
+    return [...keys].sort((a, b) => b.localeCompare(a)).map((d) => ({ day: d, trades: byDay.get(d) ?? [] }))
+  }, [rows, journals, filtersOn, from, to, focusDay])
+  const focusIndex = focusDay ? allDays.findIndex((d) => d.day === focusDay) : -1
+  const days = allDays.slice(0, Math.max(dayLimit, focusIndex + 1))
+  useEffect(() => {
+    if (focusDay && view === 'days') setTimeout(() => document.getElementById(`day-${focusDay}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+  }, [focusDay, view])
+
+  const coverTrades = view === 'gallery' ? shown : view === 'days' ? days.flatMap((d) => d.trades) : []
+  const { covers } = useCovers(coverTrades, view === 'days' ? 'ltf' : pref, trades)
 
   return (
     <>
-      <PageHeader title="Trades" subtitle={`${rows.length} trades · ${money(s.net, undefined, { sign: true })} · ${pct(s.winRate)} win rate`}><Filters /></PageHeader>
+      <PageHeader title="Journal" subtitle={`${rows.length} trades · ${money(s.net, undefined, { sign: true })} · ${pct(s.winRate)} win rate`}><Filters /></PageHeader>
       <div className="flex flex-wrap gap-2 mb-4">
         <input className="field !w-full sm:!w-56" placeholder="Search pair, tag or note" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="field !w-auto" value={result} onChange={(e) => setResult(e.target.value as typeof result)}>
@@ -63,15 +98,24 @@ export default function Trades() {
             </select>
           )}
           <div className="flex rounded-lg border border-ink-700 p-0.5">
-            {([['gallery', LayoutGrid, 'Gallery'], ['table', List, 'Table']] as const).map(([k, Icon, label]) => (
-              <button key={k} onClick={() => { setView(k); localStorage.setItem('flow.tradesView', k) }} aria-label={label}
-                className={`rounded-md px-2.5 py-1.5 cursor-pointer ${view === k ? 'bg-ink-700 text-ink-100' : 'text-ink-400'}`}><Icon size={16} /></button>
+            {([['days', CalendarDays, 'By day'], ['gallery', LayoutGrid, 'Gallery'], ['table', List, 'Table']] as const).map(([k, Icon, label]) => (
+              <button key={k} onClick={() => { setView(k); localStorage.setItem('flow.tradesView2', k) }} aria-label={label} title={label}
+                className={`rounded-md px-2.5 py-1.5 cursor-pointer flex items-center gap-1.5 text-sm ${view === k ? 'bg-ink-700 text-ink-100' : 'text-ink-400'}`}><Icon size={16} /><span className="hidden xl:inline">{label}</span></button>
             ))}
           </div>
         </div>
       </div>
 
-      {!rows.length ? (
+      {view === 'days' ? (
+        <div className="space-y-4">
+          {days.map((d) => (
+            <DaySection key={d.day} day={d.day} trades={d.trades} entry={journals.get(d.day)} covers={covers} highlight={d.day === focusDay}
+              onSaved={(j) => setJournals((m) => new Map(m).set(j.day, j))} />
+          ))}
+          {allDays.length > days.length && <div className="text-center"><button className="btn-outline" onClick={() => setDayLimit((l) => l + 10)}>Show earlier days</button></div>}
+          {!days.length && <Empty title="No trades match these filters" />}
+        </div>
+      ) : !rows.length ? (
         <Empty title="No trades match">
           <button className="btn-primary mt-3" onClick={() => openTradeForm()}>Add a trade</button>
         </Empty>

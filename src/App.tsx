@@ -6,7 +6,6 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Trades from './pages/Trades'
 import TradeDetail from './pages/TradeDetail'
-import Journal from './pages/Journal'
 import Playbook from './pages/Playbook'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
@@ -24,7 +23,7 @@ function Gate() {
         <Route index element={<Dashboard />} />
         <Route path="trades" element={<Trades />} />
         <Route path="trades/:id" element={<TradeDetail />} />
-        <Route path="journal" element={<Journal />} />
+        <Route path="journal" element={<Trades />} />
         <Route path="playbook" element={<Playbook />} />
         <Route path="playbook/:id" element={<SetupDetail />} />
         <Route path="charts" element={<Charts />} />

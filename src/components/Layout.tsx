@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { BarChart3, BookOpen, CalendarDays, CandlestickChart, LayoutDashboard, LayoutGrid, Menu, Newspaper, Plus, Settings, Target, X } from 'lucide-react'
+import { BarChart3, BookOpen, CalendarDays, CandlestickChart, LayoutDashboard, Menu, Newspaper, Plus, Settings, Target, X } from 'lucide-react'
 import { RANGES, useData, type RangeKey } from '../lib/data'
 import TradeForm from './TradeForm'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/journal', label: 'Daily Journal', icon: CalendarDays },
-  { to: '/trades', label: 'Trades', icon: LayoutGrid },
+  { to: '/trades', label: 'Journal', icon: CalendarDays },
   { to: '/charts', label: 'Charts', icon: CandlestickChart },
   { to: '/news', label: 'News calendar', icon: Newspaper },
   { to: '/playbook', label: 'Playbook', icon: BookOpen },
