@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, Circle, Pencil, Trash2, X } from 'lucide-react'
-import { baseNet, pipLabel, plannedRR, rMultiple } from '../lib/calc'
+import { baseNet, pipLabel, plannedRR, rMultiple, tradeDay, tradeNumber } from '../lib/calc'
 import { useData } from '../lib/data'
 import { dt, duration, money, pnlColor } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -70,6 +70,7 @@ export default function TradeDetail() {
           <button className="btn-ghost !p-1.5" disabled={idx < 0 || idx >= ordered.length - 1} onClick={() => navigate(`/trades/${ordered[idx + 1].id}`)} aria-label="Older trade"><ChevronRight size={18} /></button>
           <h1 className="text-xl sm:text-2xl font-semibold ml-1">{t.symbol}</h1>
           <span className="text-ink-400 text-sm">{new Date(t.open_time).toLocaleDateString('en-SG', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span>
+          <Link to={`/journal?day=${tradeDay(t)}`} className="chip bg-ink-800 text-ink-300 hover:text-ink-100" title="Open this day in the Daily Journal">Trade #{tradeNumber(t, trades)} of the day</Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <button className="btn-outline" onClick={toggleReviewed}>

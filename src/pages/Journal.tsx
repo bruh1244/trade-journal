@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { addDays, format, parseISO } from 'date-fns'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { baseNet, computeStats, dayKey } from '../lib/calc'
+import { computeStats, dayKey, tradeDay } from '../lib/calc'
+import { useCovers } from '../lib/useCovers'
+import JournalTradeRow from '../components/JournalTradeRow'
 import { useData } from '../lib/data'
 import { money, pct, pfText, pnlColor } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -15,13 +17,14 @@ const MOODS = ['😫', '😕', '😐', '🙂', '😄']
 export default function Journal() {
   const [params, setParams] = useSearchParams()
   const day = params.get('day') ?? dayKey(new Date().toISOString())
-  const { accountFiltered, accountMap } = useData()
+  const { accountFiltered, accountMap, trades } = useData()
   const [entry, setEntry] = useState<Partial<DailyJournal>>({})
   const [saved, setSaved] = useState<'idle' | 'saving' | 'saved'>('idle')
   const [recent, setRecent] = useState<DailyJournal[]>([])
 
-  const dayTrades = useMemo(() => accountFiltered.filter((t) => dayKey(t.close_time ?? t.open_time) === day).sort((a, b) => a.open_time.localeCompare(b.open_time)), [accountFiltered, day])
+  const dayTrades = useMemo(() => accountFiltered.filter((t) => tradeDay(t) === day).sort((a, b) => a.open_time.localeCompare(b.open_time) || a.created_at.localeCompare(b.created_at)), [accountFiltered, day])
   const s = computeStats(dayTrades, accountMap)
+  const { covers } = useCovers(dayTrades, 'ltf', trades)
 
   useEffect(() => {
     setSaved('idle')
@@ -59,18 +62,11 @@ export default function Journal() {
           </div>
 
           <div className="card p-4">
-            <h3 className="font-semibold text-sm mb-2">{format(parseISO(day), 'EEEE, d MMMM yyyy')} — trades</h3>
+            <h3 className="font-semibold text-sm mb-2.5">{format(parseISO(day), 'EEEE, d MMMM yyyy')} — {dayTrades.length} trade{dayTrades.length === 1 ? '' : 's'}</h3>
             {dayTrades.length ? (
-              <ul className="divide-y divide-ink-800">
-                {dayTrades.map((t) => (
-                  <li key={t.id}>
-                    <Link to={`/trades/${t.id}`} className="flex justify-between py-2 text-sm hover:text-white">
-                      <span><b>{t.symbol}</b> <span className={t.side === 'long' ? 'text-win' : 'text-loss'}>{t.side}</span> <span className="text-ink-400">{new Date(t.open_time).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit' })} · {t.session}</span></span>
-                      <span className={pnlColor(baseNet(t, accountMap))}>{money(baseNet(t, accountMap), undefined, { sign: true })}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-2">
+                {dayTrades.map((t, i) => <JournalTradeRow key={t.id} t={t} n={i + 1} cover={covers.get(t.id)} />)}
+              </div>
             ) : <p className="text-sm text-ink-400">No trades on this day.</p>}
           </div>
 
@@ -85,7 +81,7 @@ export default function Journal() {
             </div>
             <label className="block"><span className="label">Pre-market plan — bias, key levels, news, pairs to watch</span>
               <textarea className="field min-h-28" value={entry.plan ?? ''} onChange={(e) => edit('plan', e.target.value)} /></label>
-            <label className="block"><span className="label">End-of-day review — what happened, did I follow my plan?</span>
+            <label className="block"><span className="label">End-of-day review — what happened, did I follow my plan? {dayTrades.length > 1 && <span className="text-ink-600">Refer to trades by number, e.g. "#2 — entered before the 5m shift"</span>}</span>
               <textarea className="field min-h-28" value={entry.review ?? ''} onChange={(e) => edit('review', e.target.value)} /></label>
             <label className="block"><span className="label">Lessons for tomorrow</span>
               <textarea className="field min-h-20" value={entry.lessons ?? ''} onChange={(e) => edit('lessons', e.target.value)} /></label>

@@ -208,7 +208,7 @@ export default function TradeForm() {
           </div>
           {setup && rules.length > 0 && (
             <div className="sm:col-span-2 space-y-3">
-              {([['Entry rules', setup.entry_rules], ['Exit rules', setup.exit_rules], ['Risk rules', setup.risk_rules], ['Rules', (setup.rules ?? []).filter((r) => !setup.entry_rules?.includes(r) && !setup.exit_rules?.includes(r) && !setup.risk_rules?.includes(r))]] as [string, string[]][])
+              {([['Entry criteria', setup.entry_rules], ['SL / TP criteria', setup.exit_rules], ['Trade management', setup.risk_rules], ['Rules', (setup.rules ?? []).filter((r) => !setup.entry_rules?.includes(r) && !setup.exit_rules?.includes(r) && !setup.risk_rules?.includes(r))]] as [string, string[]][])
                 .filter(([, list]) => list?.length).map(([title, list]) => (
                 <div key={title}>
                   <span className="label">{title} — tick the ones you followed</span>

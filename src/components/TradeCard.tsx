@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Images, LineChart } from 'lucide-react'
-import { baseNet, rMultiple } from '../lib/calc'
+import { baseNet, rMultiple, tradeNumber } from '../lib/calc'
 import { useData } from '../lib/data'
 import { money, pnlColor } from '../lib/format'
 import type { ShotKind, Trade } from '../lib/types'
@@ -9,7 +9,7 @@ import { Stars } from './ui'
 export interface Cover { url: string; kind: ShotKind; timeframe: string | null; count: number }
 
 export default function TradeCard({ t, cover }: { t: Trade; cover?: Cover }) {
-  const { accountMap, setups } = useData()
+  const { accountMap, setups, trades } = useData()
   const n = baseNet(t, accountMap)
   const r = rMultiple(t)
   const setup = setups.find((s) => s.id === t.setup_id)
@@ -42,7 +42,7 @@ export default function TradeCard({ t, cover }: { t: Trade; cover?: Cover }) {
         <div className="flex items-center justify-between">
           <div className="font-semibold">{t.symbol} {t.reviewed && <CheckCircle2 size={14} className="inline text-brand -mt-0.5" aria-label="Reviewed" />}</div>
           <div className="text-right leading-tight">
-            <div className="text-xs font-medium text-ink-300">{new Date(t.open_time).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            <div className="text-xs font-medium text-ink-300">{new Date(t.open_time).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} <span className="text-ink-400">· #{tradeNumber(t, trades)}</span></div>
             <div className="text-[0.6875rem] text-ink-400">{new Date(t.open_time).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', hour12: false })} · {t.session}</div>
           </div>
         </div>

@@ -111,7 +111,7 @@ export default function Playbook() {
         <div className="card p-10 text-center bg-gradient-to-br from-brand-soft/60 to-ink-900">
           <BookOpen size={32} className="mx-auto text-brand" />
           <h2 className="text-lg font-semibold mt-3">Build your playbook</h2>
-          <p className="text-sm text-ink-400 mt-1 max-w-md mx-auto">Write down each setup you trade with its entry, exit and risk rules. Tag your trades with a setup to find out which ones really make you money — and whether following your rules pays off.</p>
+          <p className="text-sm text-ink-400 mt-1 max-w-md mx-auto">Write down each setup you trade with its entry criteria, SL / TP criteria and trade management. Tag your trades with a setup to find out which ones really make you money — and whether following your rules pays off.</p>
           <button className="btn-primary mt-4" onClick={() => setEditing({})}><Plus size={16} /> Create your first setup</button>
         </div>
       ) : (

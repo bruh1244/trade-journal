@@ -221,3 +221,15 @@ export function groupBy(trades: Trade[], accounts: Map<string, Account>, keyFn: 
   }
   return [...buckets.entries()].map(([key, ts]) => ({ key, trades: ts, stats: computeStats(ts, accounts) }))
 }
+
+/** Day a trade belongs to in the journal and calendar (the day it closed). */
+export function tradeDay(t: Trade): string {
+  return dayKey(t.close_time ?? t.open_time)
+}
+
+/** "Trade #2" = the second trade opened on its journal day. */
+export function tradeNumber(t: Trade, all: Trade[]): number {
+  const d = tradeDay(t)
+  const same = all.filter((x) => tradeDay(x) === d).sort((a, b) => a.open_time.localeCompare(b.open_time) || a.created_at.localeCompare(b.created_at))
+  return same.findIndex((x) => x.id === t.id) + 1
+}

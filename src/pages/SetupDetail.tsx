@@ -53,7 +53,7 @@ export default function SetupDetail() {
     await reload(); navigate('/playbook')
   }
 
-  const ruleGroups: [string, string[]][] = [['✅ Entry rules', s.entry_rules], ['🎯 Exit rules', s.exit_rules], ['🛡️ Risk rules', s.risk_rules], ['Rules', s.rules]]
+  const ruleGroups: [string, string[]][] = [['✅ Entry criteria', s.entry_rules], ['🎯 SL / TP criteria', s.exit_rules], ['🛡️ Trade management', s.risk_rules], ['Rules', s.rules]]
 
   return (
     <>
@@ -112,7 +112,7 @@ export default function SetupDetail() {
               <ul className="space-y-1">{list.map((r) => <li key={r} className="flex gap-2 text-sm text-ink-300"><CheckCircle2 size={15} className="shrink-0 mt-0.5" style={{ color: s.color }} />{r}</li>)}</ul>
             </div>
           ))}
-          {!rules.length && <p className="text-sm text-ink-400">No rules yet. Click <b>Edit</b> to add entry, exit and risk rules.</p>}
+          {!rules.length && <p className="text-sm text-ink-400">No rules yet. Click <b>Edit</b> to add your entry criteria, SL / TP criteria and trade management.</p>}
         </div>
       </div>
 

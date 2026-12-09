@@ -89,9 +89,9 @@ export default function SetupForm({ setup, onClose }: { setup: Partial<Setup>; o
       </div>
 
       <div className="grid gap-3">
-        <Field label="✅ Entry rules (one per line)"><textarea className="field min-h-24" value={f.entry} onChange={(e) => set('entry', e.target.value)} placeholder={'H4 trend agrees with my direction\nLiquidity sweep before entry\nM5 break of structure'} /></Field>
-        <Field label="🎯 Exit rules (one per line)"><textarea className="field min-h-20" value={f.exit} onChange={(e) => set('exit', e.target.value)} placeholder={'TP at next H1 liquidity\nMove SL to breakeven at 1R'} /></Field>
-        <Field label="🛡️ Risk rules (one per line)"><textarea className="field min-h-20" value={f.risk} onChange={(e) => set('risk', e.target.value)} placeholder={'Risk max 1% per trade\nNo trades 30 min before red-folder news'} /></Field>
+        <Field label="✅ Entry criteria (one per line)"><textarea className="field min-h-24" value={f.entry} onChange={(e) => set('entry', e.target.value)} placeholder={'H4 trend agrees with my direction\nLiquidity sweep before entry\nM5 break of structure'} /></Field>
+        <Field label="🎯 SL / TP criteria (one per line)"><textarea className="field min-h-20" value={f.exit} onChange={(e) => set('exit', e.target.value)} placeholder={'TP at next H1 liquidity\nMove SL to breakeven at 1R'} /></Field>
+        <Field label="🛡️ Trade management (one per line)"><textarea className="field min-h-20" value={f.risk} onChange={(e) => set('risk', e.target.value)} placeholder={'Risk max 1% per trade\nNo trades 30 min before red-folder news'} /></Field>
       </div>
 
       <div><span className="label">Colour</span><div className="flex gap-2">{SETUP_COLORS.map((c) => <button type="button" key={c} onClick={() => set('color', c)} aria-label={`Colour ${c}`} className={`h-7 w-7 rounded-full cursor-pointer ${f.color === c ? 'ring-2 ring-white ring-offset-2 ring-offset-ink-900' : ''}`} style={{ background: c }} />)}</div></div>
