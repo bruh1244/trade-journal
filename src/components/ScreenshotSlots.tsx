@@ -48,7 +48,7 @@ function Slot({ kind, state, active, onActivate, onFile, onRemove, onTf }: {
       <div className="flex items-center justify-between mb-1.5 gap-2">
         <div className="min-w-0">
           <span className="text-xs font-bold tracking-wide">{meta.label}</span>
-          <span className="text-[11px] text-ink-400 ml-1.5 hidden sm:inline">{meta.hint.split(' — ')[1]}</span>
+          <span className="text-[0.6875rem] text-ink-400 ml-1.5 hidden sm:inline">{meta.hint.split(' — ')[1]}</span>
         </div>
         {meta.tfs.length > 0 && (
           <select className="bg-ink-800 border border-ink-700 rounded-md text-xs px-1.5 py-0.5" value={state.timeframe} onChange={(e) => onTf(e.target.value)} onClick={(e) => e.stopPropagation()}>
@@ -65,7 +65,7 @@ function Slot({ kind, state, active, onActivate, onFile, onRemove, onTf }: {
         <label
           onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
           onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files[0]; if (f?.type.startsWith('image/')) onFile(f) }}
-          className={`aspect-video rounded-lg border border-dashed flex flex-col items-center justify-center gap-1 text-[11px] text-center px-2 cursor-pointer transition ${drag ? 'border-brand text-ink-100' : 'border-ink-600 text-ink-400 hover:border-brand hover:text-ink-100'}`}>
+          className={`aspect-video rounded-lg border border-dashed flex flex-col items-center justify-center gap-1 text-[0.6875rem] text-center px-2 cursor-pointer transition ${drag ? 'border-brand text-ink-100' : 'border-ink-600 text-ink-400 hover:border-brand hover:text-ink-100'}`}>
           <ImagePlus size={18} />
           <span>{active ? 'Paste (Ctrl+V), drop or tap' : 'Tap to add'}</span>
           <input type="file" accept="image/*" hidden aria-label={`${meta.label} screenshot`} onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = '' }} />

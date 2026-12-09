@@ -80,7 +80,7 @@ export default function TradeDetail() {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-[340px_1fr] gap-4">
+      <div className="grid lg:grid-cols-[21.25rem_1fr] gap-4">
         <aside className="card p-4 h-fit">
           <div className="border-l-4 pl-3 mb-3" style={{ borderColor: net >= 0 ? '#22c993' : '#f2555a' }}>
             <div className="text-xs text-ink-400">Net P&L</div>
@@ -126,7 +126,7 @@ export default function TradeDetail() {
               ))}
             </div>
             {tab === 'chart' ? (
-              <div className="h-[420px] sm:h-[520px]"><TradingViewChart symbol={t.symbol} interval={TF_TO_TV[t.timeframe ?? ''] ?? '15'} /></div>
+              <div className="h-[26.25rem] sm:h-[32.5rem]"><TradingViewChart symbol={t.symbol} interval={TF_TO_TV[t.timeframe ?? ''] ?? '15'} /></div>
             ) : shots.length ? (
               <div className="p-3 grid sm:grid-cols-2 gap-3">
                 {ordered_shots.map((sh, i) => (

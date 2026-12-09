@@ -49,7 +49,7 @@ export default function Journal() {
         </div>
       </PageHeader>
 
-      <div className="grid lg:grid-cols-[1fr_280px] gap-4">
+      <div className="grid lg:grid-cols-[1fr_17.5rem] gap-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatCard label="Net P&L" value={money(s.net)} valueClass={pnlColor(s.net)} />

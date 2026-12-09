@@ -4,7 +4,7 @@ import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis
 import { groupBy, SESSIONS, type Group, type Stats } from '../lib/calc'
 import { useData } from '../lib/data'
 import { HINTS } from '../lib/glossary'
-import { money, pct, pfText, pnlColor } from '../lib/format'
+import { money, pct, pfText, pnlColor , px } from '../lib/format'
 import type { Trade } from '../lib/types'
 import { Filters, PageHeader } from '../components/Layout'
 import { Empty, Hint } from '../components/ui'
@@ -110,13 +110,13 @@ export default function Reports() {
 
           <div className="card p-4 mb-4">
             <h3 className="font-semibold text-sm mb-3">Net P&L by {dim.label.toLowerCase()} {dim.key === 'hour' && <span className="text-ink-400 font-normal">(your local time)</span>}</h3>
-            <div style={{ height: Math.max(140, chart.length * 38 + 30) }}>
+            <div style={{ height: `${Math.max(9, chart.length * 2.4 + 2)}rem` }}>
               <ResponsiveContainer>
                 <BarChart data={chart} layout="vertical" margin={{ left: 4, right: 16 }}>
-                  <XAxis type="number" tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" tickFormatter={(v) => money(Number(v), undefined, { compact: true })} />
-                  <YAxis type="category" dataKey="name" width={112} tick={{ fill: '#a3abc0', fontSize: 12 }} stroke="#272d3f" />
+                  <XAxis type="number" tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" tickFormatter={(v) => money(Number(v), undefined, { compact: true })} />
+                  <YAxis type="category" dataKey="name" width={px(112)} tick={{ fill: '#a3abc0', fontSize: '0.75rem' }} stroke="#272d3f" />
                   <ReferenceLine x={0} stroke="#3a4259" />
-                  <Tooltip contentStyle={{ background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: 12 }} formatter={(v) => [money(Number(v)), 'Net P&L']} cursor={{ fill: '#1c2130' }} />
+                  <Tooltip contentStyle={{ background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: '0.75rem' }} formatter={(v) => [money(Number(v)), 'Net P&L']} cursor={{ fill: '#1c2130' }} />
                   <Bar isAnimationActive={false} dataKey="net" maxBarSize={26} radius={[0, 4, 4, 0]}>{chart.map((d) => <Cell key={d.name} fill={d.net >= 0 ? '#22c993' : '#f2555a'} />)}</Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -134,7 +134,7 @@ export default function Reports() {
                 <div className="grid grid-cols-3 gap-2 text-center">
                   {cols.map((c) => (
                     <div key={c.label} className="rounded-md bg-ink-850 py-1.5">
-                      <div className="text-[10px] text-ink-400">{c.label}</div>
+                      <div className="text-[0.625rem] text-ink-400">{c.label}</div>
                       <div className={`text-xs font-semibold ${c.cls?.(g.stats) ?? ''}`}>{c.cell(g.stats)}</div>
                     </div>
                   ))}

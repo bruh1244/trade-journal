@@ -204,7 +204,7 @@ export default function TradeForm() {
           </Field>
           <div>
             <span className="label">Trade rating</span>
-            <div className="h-[38px] flex items-center"><Stars value={f.rating} onChange={(v) => set('rating', v)} size={22} /></div>
+            <div className="h-[2.375rem] flex items-center"><Stars value={f.rating} onChange={(v) => set('rating', v)} size={22} /></div>
           </div>
           {setup && rules.length > 0 && (
             <div className="sm:col-span-2 space-y-3">

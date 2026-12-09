@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, Pencil, Trash2 } from 'lucide-react'
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { baseNet, computeStats, groupBy } from '../lib/calc'
 import { useData } from '../lib/data'
-import { money, pct, pfText, plural, pnlColor } from '../lib/format'
+import { money, pct, pfText, plural, pnlColor , px } from '../lib/format'
 import { supabase, SCREENSHOT_BUCKET } from '../lib/supabase'
 import { signUrls } from '../lib/screenshots'
 import { useCovers } from '../lib/useCovers'
@@ -87,7 +87,7 @@ export default function SetupDetail() {
         <StatCard label="Expectancy" value={money(st.expectancy)} valueClass={pnlColor(st.expectancy)} sub={st.avgR != null ? `avg ${st.avgR.toFixed(2)}R per trade` : undefined} hint={HINTS.expectancy} />
       </div>
 
-      <div className="grid lg:grid-cols-[1fr_380px] gap-4 mb-4">
+      <div className="grid lg:grid-cols-[1fr_23.75rem] gap-4 mb-4">
         <div className="card p-4">
           <h3 className="font-semibold text-sm mb-3">Equity curve for this setup</h3>
           <div className="h-56">
@@ -95,10 +95,10 @@ export default function SetupDetail() {
               <ResponsiveContainer>
                 <AreaChart data={curve} margin={{ left: 0, right: 8, top: 4 }}>
                   <defs><linearGradient id="sd" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={s.color} stopOpacity={0.45} /><stop offset="100%" stopColor={s.color} stopOpacity={0} /></linearGradient></defs>
-                  <XAxis dataKey="i" tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" />
-                  <YAxis tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" width={60} />
+                  <XAxis dataKey="i" tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" />
+                  <YAxis tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" width={px(60)} />
                   <ReferenceLine y={0} stroke="#3a4259" />
-                  <Tooltip contentStyle={{ background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: 12 }} formatter={(v) => money(Number(v))} labelFormatter={(i) => `Trade #${i}`} />
+                  <Tooltip contentStyle={{ background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: '0.75rem' }} formatter={(v) => money(Number(v))} labelFormatter={(i) => `Trade #${i}`} />
                   <Area isAnimationActive={false} type="monotone" dataKey="v" stroke={s.color} strokeWidth={2} fill="url(#sd)" />
                 </AreaChart>
               </ResponsiveContainer>
@@ -158,7 +158,7 @@ export default function SetupDetail() {
 
       <h3 className="font-semibold mb-3">Trades with this setup</h3>
       {ts.length ? (
-        <div className="grid grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3">
           {ts.slice(0, 12).map((t) => <TradeCard key={t.id} t={t} cover={covers.get(t.id)} />)}
         </div>
       ) : <Empty title="No trades tagged with this setup yet">Pick this setup in the Add trade form.</Empty>}

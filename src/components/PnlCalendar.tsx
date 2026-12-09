@@ -44,7 +44,7 @@ export default function PnlCalendar() {
       </div>
       <div className="grid grid-cols-7 md:grid-cols-8 gap-1 sm:gap-1.5">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-          <div key={d} className="text-center text-[11px] sm:text-xs font-medium text-ink-400 py-1">{d}</div>
+          <div key={d} className="text-center text-[0.6875rem] sm:text-xs font-medium text-ink-400 py-1">{d}</div>
         ))}
         <div className="hidden md:block text-center text-xs font-medium text-ink-400 py-1">Week</div>
         {weeks.map((w, wi) => {
@@ -65,21 +65,21 @@ export default function PnlCalendar() {
                   onClick={() => navigate(`/journal?day=${k}`)}
                   className={`relative min-h-14 sm:min-h-20 rounded-lg border p-1 sm:p-2 text-left transition hover:ring-1 hover:ring-brand/60 ${tone} ${inMonth ? '' : 'opacity-35'}`}
                 >
-                  <div className="text-[10px] sm:text-xs text-ink-400 text-right">{format(d, 'd')}</div>
+                  <div className="text-[0.625rem] sm:text-xs text-ink-400 text-right">{format(d, 'd')}</div>
                   {t && inMonth && (
                     <div className="text-center mt-0.5 sm:mt-1">
-                      <div className={`text-[10px] sm:text-sm font-semibold leading-tight ${t.net > 0 ? 'text-win' : t.net < 0 ? 'text-loss' : ''}`}>{money(t.net, undefined, { compact: true }).replace('S$', '$')}</div>
-                      <div className="hidden sm:block text-[11px] text-ink-300">{t.count} trade{t.count > 1 ? 's' : ''}</div>
-                      <div className="hidden sm:block text-[10px] text-ink-400">{t.r.toFixed(2)}R · {Math.round((t.wins / Math.max(1, t.wins + t.losses)) * 100)}%</div>
+                      <div className={`text-[0.625rem] sm:text-sm font-semibold leading-tight ${t.net > 0 ? 'text-win' : t.net < 0 ? 'text-loss' : ''}`}>{money(t.net, undefined, { compact: true }).replace('S$', '$')}</div>
+                      <div className="hidden sm:block text-[0.6875rem] text-ink-300">{t.count} trade{t.count > 1 ? 's' : ''}</div>
+                      <div className="hidden sm:block text-[0.625rem] text-ink-400">{t.r.toFixed(2)}R · {Math.round((t.wins / Math.max(1, t.wins + t.losses)) * 100)}%</div>
                     </div>
                   )}
                 </button>
               )
             }),
             <div key={'w' + wi} className="hidden md:flex flex-col justify-center rounded-lg border border-ink-800 bg-ink-850 px-2 py-1">
-              <div className="text-[11px] text-ink-400">Week {wi + 1}</div>
+              <div className="text-[0.6875rem] text-ink-400">Week {wi + 1}</div>
               <div className={`text-sm font-semibold ${wt.net > 0 ? 'text-win' : wt.net < 0 ? 'text-loss' : 'text-ink-300'}`}>{money(wt.net, undefined, { compact: true })}</div>
-              <div className="text-[11px] text-ink-400">{wt.days} day{wt.days === 1 ? '' : 's'}</div>
+              <div className="text-[0.6875rem] text-ink-400">{wt.days} day{wt.days === 1 ? '' : 's'}</div>
             </div>,
           ]
         })}

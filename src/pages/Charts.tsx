@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Columns3, Square } from 'lucide-react'
+import { Columns3, ExternalLink, Square } from 'lucide-react'
+import { tvSymbol } from '../lib/symbols'
 import { useData } from '../lib/data'
 import TradingViewChart, { TF_TO_TV } from '../components/TradingViewChart'
 import SymbolPicker from '../components/SymbolPicker'
@@ -34,18 +35,20 @@ export default function Charts() {
           <button onClick={() => setLayout('single')} className={`rounded-md px-2.5 py-1.5 text-sm flex items-center gap-1.5 cursor-pointer ${layout === 'single' ? 'bg-ink-700' : 'text-ink-400'}`}><Square size={14} /> Single</button>
           <button onClick={() => setLayout('mtf')} className={`rounded-md px-2.5 py-1.5 text-sm flex items-center gap-1.5 cursor-pointer ${layout === 'mtf' ? 'bg-ink-700' : 'text-ink-400'}`}><Columns3 size={14} /> HTF · MTF · LTF</button>
         </div>
+        <a className="btn-outline !py-1.5 ml-auto" target="_blank" rel="noreferrer" href={`https://www.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol(symbol))}&interval=${TF_TO_TV[layout === 'single' ? tf : mtf[2]]}`}
+          title="Opens your own TradingView account, where your favourite tools, candle colours and drawings are saved"><ExternalLink size={15} /> Open in my TradingView</a>
         {layout === 'single' && (
           <select className="field !w-auto !py-1.5" value={tf} onChange={(e) => setTf(e.target.value)} aria-label="Timeframe">{TFS.map((t) => <option key={t}>{t}</option>)}</select>
         )}
       </div>
       {layout === 'single' ? (
-        <div className="card overflow-hidden flex-1 min-h-[420px]">
+        <div className="card overflow-hidden flex-1 min-h-[26.25rem]">
           <TradingViewChart key={symbol + tf} symbol={symbol} interval={TF_TO_TV[tf]} watchlist={watchlist} />
         </div>
       ) : (
         <div className="grid lg:grid-cols-3 gap-3 flex-1 min-h-0">
           {['HTF', 'MTF', 'LTF'].map((label, i) => (
-            <div key={label} className="card overflow-hidden flex flex-col min-h-[380px]">
+            <div key={label} className="card overflow-hidden flex flex-col min-h-[23.75rem]">
               <div className="flex items-center justify-between px-3 py-2 border-b border-ink-800">
                 <span className="text-xs font-bold tracking-wide">{label}</span>
                 <select className="bg-ink-800 border border-ink-700 rounded-md text-xs px-1.5 py-0.5" value={mtf[i]} onChange={(e) => setMtf(i, e.target.value)}>{TFS.map((t) => <option key={t}>{t}</option>)}</select>

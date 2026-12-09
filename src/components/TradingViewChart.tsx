@@ -16,7 +16,8 @@ export function TVWidget({ script, config, className = 'h-full w-full' }: { scri
     el.appendChild(s)
     return () => { el.innerHTML = '' }
   }, [script, key])
-  return <div ref={ref} className={`tradingview-widget-container ${className}`} />
+  // Zoom the embedded chart by the same factor as the rest of the site so it isn't tiny on big screens.
+  return <div ref={ref} className={`tradingview-widget-container ${className}`} style={{ zoom: 'var(--ui-scale, 1)' } as React.CSSProperties} />
 }
 
 export const TF_TO_TV: Record<string, string> = { M1: '1', M3: '3', M5: '5', M15: '15', M30: '30', H1: '60', H4: '240', D1: 'D', W1: 'W', MN: 'M' }

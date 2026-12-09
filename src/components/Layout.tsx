@@ -83,7 +83,7 @@ export default function Layout() {
         <Logo />
         <span className="w-8" />
       </header>
-      <main className="mx-auto max-w-[1400px] px-4 sm:px-6 py-5 sm:py-7 pb-24">
+      <main className="px-4 sm:px-6 xl:px-8 py-5 sm:py-7 pb-24">
         <Outlet />
       </main>
       <button

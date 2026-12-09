@@ -63,7 +63,7 @@ export default function SymbolPicker({ value, onChange, recent = [], autoFocus, 
           <ul className="max-h-72 overflow-y-auto py-1">
             {items.map((s, i) => (
               <li key={s.group + s.symbol}>
-                {(i === 0 || items[i - 1].group !== s.group) && <div className="px-3 pt-2 pb-1 text-[10px] uppercase tracking-wider text-ink-600 font-semibold">{s.group}</div>}
+                {(i === 0 || items[i - 1].group !== s.group) && <div className="px-3 pt-2 pb-1 text-[0.625rem] uppercase tracking-wider text-ink-600 font-semibold">{s.group}</div>}
                 <button type="button" onMouseEnter={() => setActive(i)} onClick={() => pick(s.symbol)}
                   className={`w-full flex items-center justify-between px-3 py-1.5 text-sm cursor-pointer ${i === active ? 'bg-ink-800' : ''} ${s.symbol === value ? 'text-brand' : ''}`}>
                   <span className="font-semibold">{s.symbol}</span>

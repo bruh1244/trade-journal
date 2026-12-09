@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, Cell, PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceLine } from 'recharts'
 import { baseNet, computeStats, dailyTotals, flowScore } from '../lib/calc'
 import { useData } from '../lib/data'
-import { money, pct, pfText, plural, pnlColor, ratio } from '../lib/format'
+import { money, pct, pfText, plural, pnlColor, ratio , px } from '../lib/format'
 import PnlCalendar from '../components/PnlCalendar'
 import { Filters, PageHeader } from '../components/Layout'
 import { Hint, StatCard } from '../components/ui'
 import { HINTS } from '../lib/glossary'
 
-const tip = { contentStyle: { background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: 12 }, labelStyle: { color: '#a3abc0' } }
+const tip = { contentStyle: { background: '#161a25', border: '1px solid #272d3f', borderRadius: 10, fontSize: '0.75rem' }, labelStyle: { color: '#a3abc0' } }
 
 function Donut({ value }: { value: number }) {
   // value 0..1 share of wins (by money)
@@ -33,7 +33,7 @@ function Gauge({ wins, losses, be }: { wins: number; losses: number; be: number 
         <path d="M4 24 A20 20 0 0 1 44 24" fill="none" stroke="#7d869e" strokeWidth="5" strokeDasharray={`${w + b} ${c}`} />
         <path d="M4 24 A20 20 0 0 1 44 24" fill="none" stroke="#22c993" strokeWidth="5" strokeDasharray={`${w} ${c}`} />
       </svg>
-      <div className="flex gap-1 text-[10px] justify-center">
+      <div className="flex gap-1 text-[0.625rem] justify-center">
         <span className="text-win">{wins}</span><span className="text-ink-400">{be}</span><span className="text-loss">{losses}</span>
       </div>
     </div>
@@ -112,7 +112,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="grid xl:grid-cols-[1fr_340px] gap-4 mb-4">
+      <div className="grid xl:grid-cols-[1fr_21.25rem] gap-4 mb-4">
         <PnlCalendar />
         <div className="grid gap-4">
           <div className="card p-4">
@@ -121,7 +121,7 @@ export default function Dashboard() {
               <ResponsiveContainer>
                 <RadarChart data={Object.entries(score.parts).map(([k, v]) => ({ k, v: Math.round(v) }))} outerRadius="70%">
                   <PolarGrid stroke="#272d3f" />
-                  <PolarAngleAxis dataKey="k" tick={{ fill: '#a3abc0', fontSize: 11 }} />
+                  <PolarAngleAxis dataKey="k" tick={{ fill: '#a3abc0', fontSize: '0.7rem' }} />
                   <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
                   <Radar isAnimationActive={false} dataKey="v" stroke="#7c5cff" fill="#7c5cff" fillOpacity={0.35} />
                   <Tooltip {...tip} />
@@ -158,8 +158,8 @@ export default function Dashboard() {
                 <defs>
                   <linearGradient id="eq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7c5cff" stopOpacity={0.5} /><stop offset="100%" stopColor="#7c5cff" stopOpacity={0} /></linearGradient>
                 </defs>
-                <XAxis dataKey="i" tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" />
-                <YAxis tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" width={60} />
+                <XAxis dataKey="i" tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" />
+                <YAxis tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" width={px(60)} />
                 <ReferenceLine y={0} stroke="#3a4259" />
                 <Tooltip {...tip} formatter={(v) => money(Number(v))} labelFormatter={(i) => `Trade #${i}`} />
                 <Area isAnimationActive={false} type="monotone" dataKey="equity" stroke="#7c5cff" strokeWidth={2} fill="url(#eq)" />
@@ -172,8 +172,8 @@ export default function Dashboard() {
           <div className="h-60">
             <ResponsiveContainer>
               <BarChart data={daily} margin={{ left: 0, right: 8, top: 4 }}>
-                <XAxis dataKey="day" tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" />
-                <YAxis tick={{ fill: '#7d869e', fontSize: 11 }} stroke="#272d3f" width={60} />
+                <XAxis dataKey="day" tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" />
+                <YAxis tick={{ fill: '#7d869e', fontSize: '0.7rem' }} stroke="#272d3f" width={px(60)} />
                 <ReferenceLine y={0} stroke="#3a4259" />
                 <Tooltip {...tip} formatter={(v) => money(Number(v))} cursor={{ fill: '#1c2130' }} />
                 <Bar isAnimationActive={false} dataKey="net" radius={[4, 4, 0, 0]}>

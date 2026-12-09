@@ -23,7 +23,7 @@ export default function TradeCard({ t, cover }: { t: Trade; cover?: Cover }) {
           <div className="h-full w-full grid place-items-center bg-[radial-gradient(ellipse_at_bottom,_#1c2130,_#11141d)]">
             <div className="text-center text-ink-600">
               <LineChart size={28} className="mx-auto" />
-              <div className="text-[11px] mt-1">No screenshot</div>
+              <div className="text-[0.6875rem] mt-1">No screenshot</div>
             </div>
           </div>
         )}
@@ -41,12 +41,15 @@ export default function TradeCard({ t, cover }: { t: Trade; cover?: Cover }) {
       <div className="p-3 flex-1 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <div className="font-semibold">{t.symbol} {t.reviewed && <CheckCircle2 size={14} className="inline text-brand -mt-0.5" aria-label="Reviewed" />}</div>
-          <div className="text-xs text-ink-400">{new Date(t.open_time).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', hour12: false })} · {t.session}</div>
+          <div className="text-right leading-tight">
+            <div className="text-xs font-medium text-ink-300">{new Date(t.open_time).toLocaleDateString('en-SG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div>
+            <div className="text-[0.6875rem] text-ink-400">{new Date(t.open_time).toLocaleTimeString('en-SG', { hour: '2-digit', minute: '2-digit', hour12: false })} · {t.session}</div>
+          </div>
         </div>
         <div className="grid grid-cols-3 gap-1 text-center">
-          <div className="rounded-md bg-ink-850 py-1"><div className="text-[10px] text-ink-400">R</div><div className={`text-xs font-semibold ${pnlColor(r ?? 0)}`}>{r != null ? r.toFixed(2) : '—'}</div></div>
-          <div className="rounded-md bg-ink-850 py-1"><div className="text-[10px] text-ink-400">{t.asset_class === 'forex' || /^XA/.test(t.symbol) ? 'Pips' : 'Pts'}</div><div className={`text-xs font-semibold ${pnlColor(Number(t.pips ?? 0))}`}>{t.pips ?? '—'}</div></div>
-          <div className="rounded-md bg-ink-850 py-1"><div className="text-[10px] text-ink-400">Lots</div><div className="text-xs font-semibold">{t.size ?? '—'}</div></div>
+          <div className="rounded-md bg-ink-850 py-1"><div className="text-[0.625rem] text-ink-400">R</div><div className={`text-xs font-semibold ${pnlColor(r ?? 0)}`}>{r != null ? r.toFixed(2) : '—'}</div></div>
+          <div className="rounded-md bg-ink-850 py-1"><div className="text-[0.625rem] text-ink-400">{t.asset_class === 'forex' || /^XA/.test(t.symbol) ? 'Pips' : 'Pts'}</div><div className={`text-xs font-semibold ${pnlColor(Number(t.pips ?? 0))}`}>{t.pips ?? '—'}</div></div>
+          <div className="rounded-md bg-ink-850 py-1"><div className="text-[0.625rem] text-ink-400">Lots</div><div className="text-xs font-semibold">{t.size ?? '—'}</div></div>
         </div>
         <div className="flex flex-wrap gap-1 min-h-5">
           {setup && <span className="chip" style={{ background: setup.color + '33', color: setup.color }}>{setup.name}</span>}

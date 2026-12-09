@@ -43,8 +43,8 @@ export default function News() {
           {IMPACT.map((i) => <option key={i.key} value={i.key}>{i.label}</option>)}
         </select>
       </div>
-      <div className="grid lg:grid-cols-[1fr_300px] gap-4">
-        <div className="card overflow-hidden h-[75dvh] min-h-[520px]">
+      <div className="grid lg:grid-cols-[1fr_18.75rem] gap-4">
+        <div className="card overflow-hidden h-[75dvh] min-h-[32.5rem]">
           {countries ? (
             <TVWidget script="embed-widget-events.js" config={{ colorTheme: 'dark', isTransparent: true, width: '100%', height: '100%', locale: 'en', importanceFilter: impact, countryFilter: countries }} />
           ) : <div className="h-full grid place-items-center text-sm text-ink-400">Pick at least one currency above.</div>}

@@ -12,7 +12,7 @@ import { Modal } from '../components/ui'
 import SetupForm from '../components/SetupForm'
 
 function Spark({ data, color }: { data: number[]; color: string }) {
-  if (data.length < 2) return <div className="h-10 grid place-items-center text-[11px] text-ink-600">Needs 2+ trades for a curve</div>
+  if (data.length < 2) return <div className="h-10 grid place-items-center text-[0.6875rem] text-ink-600">Needs 2+ trades for a curve</div>
   return (
     <div className="h-10">
       <ResponsiveContainer>
@@ -33,7 +33,7 @@ function WinRing({ value, color }: { value: number; color: string }) {
         <circle cx="28" cy="28" r={r} fill="none" stroke="#272d3f" strokeWidth="5" />
         <circle cx="28" cy="28" r={r} fill="none" stroke={color} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${c * value} ${c}`} />
       </svg>
-      <div className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{Math.round(value * 100)}%</div>
+      <div className="absolute inset-0 grid place-items-center text-[0.6875rem] font-semibold">{Math.round(value * 100)}%</div>
     </div>
   )
 }
@@ -58,9 +58,9 @@ function SetupCard({ s, st, curve, cover, rank }: { s: Setup; st: Stats; curve: 
         <div className="flex items-center gap-3">
           <WinRing value={st.winRate} color={s.color} />
           <div className="grid grid-cols-3 gap-2 flex-1 text-center">
-            <div><div className="text-[10px] uppercase tracking-wide text-ink-400">Net P&L</div><div className={`text-sm font-semibold ${pnlColor(st.net)}`}>{money(st.net, undefined, { compact: true })}</div></div>
-            <div><div className="text-[10px] uppercase tracking-wide text-ink-400">Profit f.</div><div className="text-sm font-semibold">{pfText(st)}</div></div>
-            <div><div className="text-[10px] uppercase tracking-wide text-ink-400">Trades</div><div className="text-sm font-semibold">{st.count}</div></div>
+            <div><div className="text-[0.625rem] uppercase tracking-wide text-ink-400">Net P&L</div><div className={`text-sm font-semibold ${pnlColor(st.net)}`}>{money(st.net, undefined, { compact: true })}</div></div>
+            <div><div className="text-[0.625rem] uppercase tracking-wide text-ink-400">Profit f.</div><div className="text-sm font-semibold">{pfText(st)}</div></div>
+            <div><div className="text-[0.625rem] uppercase tracking-wide text-ink-400">Trades</div><div className="text-sm font-semibold">{st.count}</div></div>
           </div>
         </div>
         <Spark data={curve} color={s.color} />

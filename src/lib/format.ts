@@ -59,3 +59,8 @@ export function pfText(s: { wins: number; losses: number; profitFactor: number }
 }
 
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+/** Pixels for a size given at the 1440px reference width (charts need pixel numbers). */
+export function px(n: number): number {
+  return n * (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1)
+}
