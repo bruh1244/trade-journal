@@ -27,7 +27,7 @@ export default function Charts() {
   const watchlist = [...new Set([...recent.slice(0, 10), 'EURUSD', 'GBPUSD', 'USDJPY', 'XAUUSD', 'NAS100'])]
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-7.5rem)] lg:h-[calc(100dvh-3.5rem)] -mb-20">
+    <div className="flex flex-col h-[calc(100dvh-5.5rem)] lg:h-[calc(100dvh-2rem)] -mb-20">
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mr-2">Charts</h1>
         <div className="w-44 sm:w-64"><SymbolPicker value={symbol} onChange={setSymbol} recent={recent} compact /></div>

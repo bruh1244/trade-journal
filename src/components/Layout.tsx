@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BarChart3, BookOpen, CalendarDays, CandlestickChart, LayoutDashboard, LayoutGrid, Menu, Newspaper, Plus, Settings, Target, X } from 'lucide-react'
 import { RANGES, useData, type RangeKey } from '../lib/data'
 import TradeForm from './TradeForm'
@@ -65,6 +65,8 @@ export function Filters() {
 export default function Layout() {
   const [open, setOpen] = useState(false)
   const { openTradeForm } = useData()
+  // The Charts page uses the whole screen; every other page keeps a comfortable reading width.
+  const wide = useLocation().pathname.startsWith('/charts')
   return (
     <div className="min-h-full lg:pl-60">
       <aside className="hidden lg:block fixed inset-y-0 left-0 w-60 border-r border-ink-800 bg-ink-900">
@@ -83,7 +85,7 @@ export default function Layout() {
         <Logo />
         <span className="w-8" />
       </header>
-      <main className="px-4 sm:px-6 xl:px-8 py-5 sm:py-7 pb-24">
+      <main className={wide ? "px-3 sm:px-4 py-3 sm:py-4 pb-24" : "mx-auto max-w-[1400px] px-4 sm:px-6 py-5 sm:py-7 pb-24"}>
         <Outlet />
       </main>
       <button

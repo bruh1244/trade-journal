@@ -43,6 +43,3 @@ input, select, textarea { color-scheme: dark; }
 @utility btn-outline { @apply btn border border-ink-700 text-ink-100 hover:bg-ink-800; }
 @utility btn-danger { @apply btn text-loss hover:bg-loss-soft; }
 @utility chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
-
-/* Icons are drawn in pixels; scale them with the rest of the interface. */
-svg.lucide { zoom: var(--ui-scale, 1); }
