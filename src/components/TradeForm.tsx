@@ -4,14 +4,12 @@ import { useData } from '../lib/data'
 import { supabase } from '../lib/supabase'
 import { calcPips, detectAssetClass, detectSession, num, pipLabel, plannedRR } from '../lib/calc'
 import { fromLocalInput, money, pnlColor, toLocalInput } from '../lib/format'
-import { deleteScreenshot, listScreenshots, uploadScreenshot } from '../lib/screenshots'
+import { deleteScreenshot, listScreenshots, SHOT_SLOTS, uploadScreenshot } from '../lib/screenshots'
 import { setupRules, type AssetClass, type Side, type Trade } from '../lib/types'
 import { supabase as sb } from '../lib/supabase'
 import SymbolPicker from './SymbolPicker'
-import { TVWidget } from './TradingViewChart'
-import { tvSymbol } from '../lib/symbols'
 import { estimatePnl } from '../lib/fx'
-import ScreenshotSlots, { emptyShots, shotsFromExisting, type ShotsValue, type SlotKind } from './ScreenshotSlots'
+import ScreenshotSlots, { emptyShots, shotsFromExisting, SLOT_KINDS, type ShotsValue } from './ScreenshotSlots'
 import { Field, Modal, Segmented, Stars, TagPicker } from './ui'
 
 export const EMOTIONS = ['Calm', 'Confident', 'Focused', 'Patient', 'Neutral', 'Anxious', 'Fearful', 'Greedy', 'FOMO', 'Impatient', 'Frustrated', 'Revenge', 'Overconfident', 'Bored', 'Tired']
@@ -130,11 +128,12 @@ export default function TradeForm() {
         id = data.id
       }
       const uid = session!.user.id
-      for (const k of ['htf', 'mtf', 'ltf', 'result'] as SlotKind[]) {
+      for (const k of SLOT_KINDS) {
         const slot = shots.slots[k]
+        const tf = SHOT_SLOTS.find((x) => x.kind === k)?.tf ?? null
         if (slot.removed) await deleteScreenshot(slot.removed)
-        if (slot.file) await uploadScreenshot(uid, id!, slot.file, k, slot.timeframe || null)
-        else if (slot.existing && (slot.existing.timeframe ?? '') !== slot.timeframe) await sb.from('trade_screenshots').update({ timeframe: slot.timeframe || null }).eq('id', slot.existing.id)
+        if (slot.file) await uploadScreenshot(uid, id!, slot.file, k, tf)
+        else if (slot.existing && slot.existing.kind !== k) await sb.from('trade_screenshots').update({ kind: k, timeframe: tf }).eq('id', slot.existing.id)
       }
       for (const r of shots.extraRemoved) await deleteScreenshot(r)
       for (const file of shots.extra) await uploadScreenshot(uid, id!, file, 'other')
@@ -161,11 +160,6 @@ export default function TradeForm() {
           <div className="col-span-2"><span className="label">Pair / symbol</span>
             <SymbolPicker value={f.symbol} recent={recentSymbols} onChange={(v) => setF((p) => ({ ...p, symbol: v, asset_class: detectAssetClass(v) }))} />
           </div>
-          {f.symbol && (
-            <div className="col-span-2 sm:col-span-4 rounded-lg bg-ink-850 border border-ink-800 h-[5.75rem] overflow-hidden" aria-label="Current price">
-              <TVWidget key={f.symbol} script="embed-widget-single-quote.js" config={{ symbol: tvSymbol(f.symbol), width: '100%', isTransparent: true, colorTheme: 'dark', locale: 'en' }} />
-            </div>
-          )}
           <div className="col-span-2">
             <span className="label">Direction</span>
             <Segmented value={f.side} onChange={(v) => set('side', v)} options={[
@@ -273,7 +267,7 @@ export default function TradeForm() {
         </Field>
 
         <section>
-          <span className="label">Chart screenshots <span className="text-ink-600">— click a box, then paste (Ctrl+V), drop or pick an image</span></span>
+          <span className="label">Chart screenshots <span className="text-ink-600">— click a box, then paste (Ctrl+V), drop or pick an image. Pasting moves on to the next timeframe.</span></span>
           <ScreenshotSlots value={shots} onChange={setShots} enabled={tradeFormOpen.open} />
         </section>
 

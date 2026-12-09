@@ -70,9 +70,19 @@ export async function deleteTradeFiles(tradeId: string): Promise<void> {
   if (data?.length) await supabase.storage.from(SCREENSHOT_BUCKET).remove(data.map((d) => d.path))
 }
 
-export const SHOT_SLOTS: { kind: ShotKind; label: string; hint: string; tfs: string[] }[] = [
-  { kind: 'htf', label: 'HTF', hint: 'Higher timeframe — the big picture', tfs: ['MN', 'W1', 'D1', 'H4'] },
-  { kind: 'mtf', label: 'MTF', hint: 'Middle timeframe — structure & zone', tfs: ['H4', 'H1', 'M30', 'M15'] },
-  { kind: 'ltf', label: 'LTF', hint: 'Lower timeframe — your entry', tfs: ['M15', 'M5', 'M3', 'M1'] },
-  { kind: 'result', label: 'Result', hint: 'P&L / broker screenshot', tfs: [] },
+/** The screenshot boxes in the trade form, top-down from 4H to 5m, then the result. */
+export const SHOT_SLOTS: { kind: ShotKind; label: string; hint: string; tf: string | null }[] = [
+  { kind: 'h4', label: '4H', hint: 'Trend & structure', tf: 'H4' },
+  { kind: 'h1', label: '1H', hint: 'Swing high / low & zones', tf: 'H1' },
+  { kind: 'm15', label: '15m', hint: 'POI tap', tf: 'M15' },
+  { kind: 'm5', label: '5m', hint: 'Sweep, shift & entry', tf: 'M5' },
+  { kind: 'result', label: 'Result', hint: 'P&L / broker screenshot', tf: null },
 ]
+
+/** Short label for any screenshot kind (older trades used HTF / MTF / LTF). */
+export function shotLabel(kind: string, timeframe?: string | null): string {
+  const slot = SHOT_SLOTS.find((x) => x.kind === kind)
+  if (slot) return slot.label
+  if (kind === 'other') return 'Extra'
+  return kind.toUpperCase() + (timeframe ? ` · ${timeframe}` : '')
+}

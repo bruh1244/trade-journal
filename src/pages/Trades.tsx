@@ -22,7 +22,7 @@ export default function Trades() {
   const [view, setView] = useState<View>(() => (focusDay ? 'days' : (localStorage.getItem('flow.tradesView2') as View) ?? 'days'))
   const [journals, setJournals] = useState<Map<string, DailyJournal>>(new Map())
   const [dayLimit, setDayLimit] = useState(10)
-  const [pref, setPref] = useState<CoverPref>(() => (localStorage.getItem('flow.cover') as CoverPref) ?? 'ltf')
+  const [pref, setPref] = useState<CoverPref>(() => (localStorage.getItem('flow.cover2') as CoverPref) ?? 'm5')
   const [limit, setLimit] = useState(48)
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
@@ -68,7 +68,7 @@ export default function Trades() {
   }, [focusDay, view])
 
   const coverTrades = view === 'gallery' ? shown : view === 'days' ? days.flatMap((d) => d.trades) : []
-  const { covers } = useCovers(coverTrades, view === 'days' ? 'ltf' : pref, trades)
+  const { covers } = useCovers(coverTrades, view === 'days' ? 'm5' : pref, trades)
 
   return (
     <>
@@ -93,8 +93,8 @@ export default function Trades() {
         </div>
         <div className="flex gap-2 sm:ml-auto">
           {view === 'gallery' && (
-            <select className="field !w-auto" value={pref} onChange={(e) => { setPref(e.target.value as CoverPref); localStorage.setItem('flow.cover', e.target.value) }} aria-label="Card picture">
-              <option value="htf">Show HTF chart</option><option value="mtf">Show MTF chart</option><option value="ltf">Show LTF chart</option><option value="result">Show result screenshot</option>
+            <select className="field !w-auto" value={pref} onChange={(e) => { setPref(e.target.value as CoverPref); localStorage.setItem('flow.cover2', e.target.value) }} aria-label="Card picture">
+              <option value="h4">Show 4H chart</option><option value="h1">Show 1H chart</option><option value="m15">Show 15m chart</option><option value="m5">Show 5m chart</option><option value="result">Show result screenshot</option>
             </select>
           )}
           <div className="flex rounded-lg border border-ink-700 p-0.5">
@@ -110,7 +110,8 @@ export default function Trades() {
         <div className="space-y-4">
           {days.map((d) => (
             <DaySection key={d.day} day={d.day} trades={d.trades} entry={journals.get(d.day)} covers={covers} highlight={d.day === focusDay}
-              onSaved={(j) => setJournals((m) => new Map(m).set(j.day, j))} />
+              onSaved={(j) => setJournals((m) => new Map(m).set(j.day, j))}
+              onDeleted={(d) => setJournals((m) => { const n = new Map(m); n.delete(d); return n })} />
           ))}
           {allDays.length > days.length && <div className="text-center"><button className="btn-outline" onClick={() => setDayLimit((l) => l + 10)}>Show earlier days</button></div>}
           {!days.length && <Empty title="No trades match these filters" />}

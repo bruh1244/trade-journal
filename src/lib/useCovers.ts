@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { listAllScreenshotRows, signUrls } from './screenshots'
 import type { Screenshot, ShotKind, Trade } from './types'
 
-export type CoverPref = 'htf' | 'mtf' | 'ltf' | 'result'
-const FALLBACK: ShotKind[] = ['ltf', 'mtf', 'htf', 'result', 'other']
+export type CoverPref = 'h4' | 'h1' | 'm15' | 'm5' | 'result'
+const FALLBACK: ShotKind[] = ['m5', 'ltf', 'm15', 'h1', 'mtf', 'h4', 'htf', 'result', 'other']
 
 /** Loads one cover image per trade (the preferred slot, else any other). */
 export function useCovers(trades: Trade[], pref: CoverPref, version: unknown) {

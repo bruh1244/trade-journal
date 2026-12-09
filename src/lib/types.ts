@@ -36,7 +36,7 @@ export function setupRules(s: Setup | undefined): string[] {
   return [...new Set([...(s.entry_rules ?? []), ...(s.exit_rules ?? []), ...(s.risk_rules ?? []), ...(s.rules ?? [])])]
 }
 
-export type ShotKind = "htf" | "mtf" | "ltf" | "result" | "other"
+export type ShotKind = "h4" | "h1" | "m15" | "m5" | "result" | "htf" | "mtf" | "ltf" | "other"
 
 export interface Trade {
   id: string

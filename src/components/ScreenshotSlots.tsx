@@ -1,25 +1,26 @@
 import { useEffect, useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { SHOT_SLOTS } from '../lib/screenshots'
-import type { Screenshot, ShotKind } from '../lib/types'
+import type { Screenshot } from '../lib/types'
 
-export type SlotKind = 'htf' | 'mtf' | 'ltf' | 'result'
-export interface SlotState { file?: File; existing?: Screenshot & { url: string }; timeframe: string; removed?: Screenshot }
+export type SlotKind = 'h4' | 'h1' | 'm15' | 'm5' | 'result'
+export const SLOT_KINDS: SlotKind[] = ['h4', 'h1', 'm15', 'm5', 'result']
+export interface SlotState { file?: File; existing?: Screenshot & { url: string }; removed?: Screenshot }
 export type Slots = Record<SlotKind, SlotState>
 export interface ShotsValue { slots: Slots; extra: File[]; extraExisting: (Screenshot & { url: string })[]; extraRemoved: Screenshot[] }
 
-export function emptyShots(defaults: Partial<Record<SlotKind, string>> = {}): ShotsValue {
-  return {
-    slots: { htf: { timeframe: defaults.htf ?? 'H4' }, mtf: { timeframe: defaults.mtf ?? 'H1' }, ltf: { timeframe: defaults.ltf ?? 'M5' }, result: { timeframe: '' } },
-    extra: [], extraExisting: [], extraRemoved: [],
-  }
+export function emptyShots(): ShotsValue {
+  return { slots: { h4: {}, h1: {}, m15: {}, m5: {}, result: {} }, extra: [], extraExisting: [], extraRemoved: [] }
 }
 
+const TF_TO_SLOT: Record<string, SlotKind> = { H4: 'h4', H1: 'h1', M15: 'm15', M5: 'm5' }
+
+/** Put saved screenshots back into their boxes. Older HTF/MTF/LTF pictures go into the box of their timeframe when it matches. */
 export function shotsFromExisting(list: (Screenshot & { url: string })[]): ShotsValue {
   const v = emptyShots()
   for (const s of list) {
-    const k = s.kind as ShotKind
-    if (k !== 'other' && !v.slots[k].existing) v.slots[k] = { existing: s, timeframe: s.timeframe ?? v.slots[k].timeframe }
+    const k: SlotKind | undefined = (SLOT_KINDS as string[]).includes(s.kind) ? (s.kind as SlotKind) : TF_TO_SLOT[s.timeframe ?? '']
+    if (k && !v.slots[k].existing) v.slots[k] = { existing: s }
     else v.extraExisting.push(s)
   }
   return v
@@ -35,9 +36,8 @@ function usePreview(file?: File) {
   return url
 }
 
-function Slot({ kind, state, active, onActivate, onFile, onRemove, onTf }: {
-  kind: SlotKind; state: SlotState; active: boolean; onActivate: () => void
-  onFile: (f: File) => void; onRemove: () => void; onTf: (tf: string) => void
+function Slot({ kind, state, active, onActivate, onFile, onRemove }: {
+  kind: SlotKind; state: SlotState; active: boolean; onActivate: () => void; onFile: (f: File) => void; onRemove: () => void
 }) {
   const meta = SHOT_SLOTS.find((s) => s.kind === kind)!
   const preview = usePreview(state.file)
@@ -45,16 +45,9 @@ function Slot({ kind, state, active, onActivate, onFile, onRemove, onTf }: {
   const [drag, setDrag] = useState(false)
   return (
     <div onClick={onActivate} className={`rounded-xl border p-2 transition ${active ? 'border-brand bg-brand-soft/30' : 'border-ink-700 bg-ink-850'}`}>
-      <div className="flex items-center justify-between mb-1.5 gap-2">
-        <div className="min-w-0">
-          <span className="text-xs font-bold tracking-wide">{meta.label}</span>
-          <span className="text-[0.6875rem] text-ink-400 ml-1.5 hidden sm:inline">{meta.hint.split(' — ')[1]}</span>
-        </div>
-        {meta.tfs.length > 0 && (
-          <select className="bg-ink-800 border border-ink-700 rounded-md text-xs px-1.5 py-0.5" value={state.timeframe} onChange={(e) => onTf(e.target.value)} onClick={(e) => e.stopPropagation()}>
-            {[...new Set([...meta.tfs, state.timeframe].filter(Boolean))].map((t) => <option key={t}>{t}</option>)}
-          </select>
-        )}
+      <div className="flex items-baseline justify-between mb-1.5 gap-2">
+        <span className="text-sm font-bold">{meta.label}</span>
+        <span className="text-[0.6875rem] text-ink-400 truncate">{meta.hint}</span>
       </div>
       {src ? (
         <div className="relative aspect-video rounded-lg overflow-hidden bg-ink-900">
@@ -76,24 +69,20 @@ function Slot({ kind, state, active, onActivate, onFile, onRemove, onTf }: {
 }
 
 export default function ScreenshotSlots({ value, onChange, enabled }: { value: ShotsValue; onChange: (v: ShotsValue) => void; enabled: boolean }) {
-  const [active, setActive] = useState<SlotKind | 'extra'>('htf')
+  const [active, setActive] = useState<SlotKind>('h4')
   const setSlot = (k: SlotKind, patch: Partial<SlotState>) => onChange({ ...value, slots: { ...value.slots, [k]: { ...value.slots[k], ...patch } } })
-  const putFile = (k: SlotKind, f: File) => {
-    const cur = value.slots[k]
-    setSlot(k, { file: f, existing: undefined, removed: cur.existing ?? cur.removed })
-  }
+  const putFile = (k: SlotKind, f: File) => { const cur = value.slots[k]; setSlot(k, { file: f, existing: undefined, removed: cur.existing ?? cur.removed }) }
 
-  // Paste goes into the highlighted slot, or the first empty one.
+  // Paste goes into the highlighted box (or the first empty one), then moves on to the next timeframe down.
   useEffect(() => {
     if (!enabled) return
     const onPaste = (e: ClipboardEvent) => {
       const img = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'))
       if (!img) return
       e.preventDefault()
-      const order: SlotKind[] = ['htf', 'mtf', 'ltf', 'result']
       const isEmpty = (k: SlotKind) => !value.slots[k].file && !value.slots[k].existing
-      const target = active !== 'extra' && isEmpty(active) ? active : order.find(isEmpty) ?? (active !== 'extra' ? active : undefined)
-      if (target) { putFile(target, img); const next = order[order.indexOf(target) + 1]; if (next) setActive(next) }
+      const target = isEmpty(active) ? active : SLOT_KINDS.find(isEmpty)
+      if (target) { putFile(target, img); const next = SLOT_KINDS[SLOT_KINDS.indexOf(target) + 1]; if (next) setActive(next) }
       else onChange({ ...value, extra: [...value.extra, img] })
     }
     window.addEventListener('paste', onPaste)
@@ -102,12 +91,11 @@ export default function ScreenshotSlots({ value, onChange, enabled }: { value: S
 
   return (
     <div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        {(['htf', 'mtf', 'ltf', 'result'] as SlotKind[]).map((k) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        {SLOT_KINDS.map((k) => (
           <Slot key={k} kind={k} state={value.slots[k]} active={active === k} onActivate={() => setActive(k)}
             onFile={(f) => putFile(k, f)}
-            onRemove={() => { const cur = value.slots[k]; setSlot(k, { file: undefined, existing: undefined, removed: cur.existing ?? cur.removed }) }}
-            onTf={(tf) => setSlot(k, { timeframe: tf })} />
+            onRemove={() => { const cur = value.slots[k]; setSlot(k, { file: undefined, existing: undefined, removed: cur.existing ?? cur.removed }) }} />
         ))}
       </div>
       <ExtraShots value={value} onChange={onChange} />

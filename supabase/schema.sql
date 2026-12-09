@@ -126,3 +126,8 @@ alter table public.setups
   add column risk_rules text[] not null default '{}',
   add column image_path text;
 update public.setups set entry_rules = rules where cardinality(rules) > 0 and cardinality(entry_rules) = 0;
+
+-- v3: fixed timeframe screenshot boxes (4H, 1H, 15m, 5m); htf/mtf/ltf kept for older screenshots
+alter table public.trade_screenshots drop constraint if exists trade_screenshots_kind_check;
+alter table public.trade_screenshots add constraint trade_screenshots_kind_check
+  check (kind in ('h4','h1','m15','m5','htf','mtf','ltf','result','other'));

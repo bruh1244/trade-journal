@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NotebookPen, Pencil } from 'lucide-react'
+import { NotebookPen, Pencil, Trash2 } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { computeStats } from '../lib/calc'
 import { useData } from '../lib/data'
@@ -11,7 +11,7 @@ import JournalTradeRow from './JournalTradeRow'
 
 export const MOODS = ['😫', '😕', '😐', '🙂', '😄']
 
-function Editor({ day, entry, onSaved, onCancel, numbered }: { day: string; entry?: DailyJournal; onSaved: (j: DailyJournal) => void; onCancel: () => void; numbered: boolean }) {
+function Editor({ day, entry, onSaved, onCancel, onDelete, numbered }: { day: string; entry?: DailyJournal; onSaved: (j: DailyJournal) => void; onCancel: () => void; onDelete?: () => void; numbered: boolean }) {
   const [e, setE] = useState<Partial<DailyJournal>>(entry ?? {})
   const [busy, setBusy] = useState(false)
   async function save() {
@@ -40,6 +40,7 @@ function Editor({ day, entry, onSaved, onCancel, numbered }: { day: string; entr
       <label className="block"><span className="label">Lessons for tomorrow</span>
         <textarea className="field min-h-16" value={e.lessons ?? ''} onChange={(x) => setE((p) => ({ ...p, lessons: x.target.value }))} /></label>
       <div className="flex justify-end gap-2">
+        {onDelete && <button type="button" className="btn-danger mr-auto" onClick={onDelete}><Trash2 size={15} /> Delete journal</button>}
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
         <button type="button" className="btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save journal'}</button>
       </div>
@@ -48,14 +49,22 @@ function Editor({ day, entry, onSaved, onCancel, numbered }: { day: string; entr
 }
 
 /** One day: summary header, the day's journal (plan / review / lessons) and its numbered trades. */
-export default function DaySection({ day, trades, entry, covers, onSaved, highlight }: {
-  day: string; trades: Trade[]; entry?: DailyJournal; covers: Map<string, Cover>; onSaved: (j: DailyJournal) => void; highlight?: boolean
+export default function DaySection({ day, trades, entry, covers, onSaved, onDeleted, highlight }: {
+  day: string; trades: Trade[]; entry?: DailyJournal; covers: Map<string, Cover>; onSaved: (j: DailyJournal) => void; onDeleted: (day: string) => void; highlight?: boolean
 }) {
   const { accountMap } = useData()
   const [editing, setEditing] = useState(false)
   const s = computeStats(trades, accountMap)
-  const hasText = !!(entry?.plan || entry?.review || entry?.lessons)
+  const hasText = !!(entry?.plan || entry?.review || entry?.lessons || entry?.mood)
   const isToday = day === format(new Date(), 'yyyy-MM-dd')
+
+  async function remove() {
+    if (!entry || !confirm(`Delete the journal (mood, plan, review and lessons) for ${format(parseISO(day), 'd MMMM yyyy')}? Your trades are not affected.`)) return
+    const { error } = await supabase.from('daily_journals').delete().eq('id', entry.id)
+    if (error) return alert(error.message)
+    setEditing(false)
+    onDeleted(day)
+  }
 
   return (
     <section id={`day-${day}`} className={`card overflow-hidden scroll-mt-20 ${highlight ? 'ring-2 ring-brand' : ''}`}>
@@ -82,12 +91,15 @@ export default function DaySection({ day, trades, entry, covers, onSaved, highli
         )}
         <div className="min-w-0">
           {editing ? (
-            <Editor day={day} entry={entry} numbered={trades.length > 1} onCancel={() => setEditing(false)} onSaved={(j) => { onSaved(j); setEditing(false) }} />
+            <Editor day={day} entry={entry} numbered={trades.length > 1} onDelete={entry ? remove : undefined} onCancel={() => setEditing(false)} onSaved={(j) => { onSaved(j); setEditing(false) }} />
           ) : hasText ? (
             <div className="rounded-xl bg-ink-850 border border-ink-800 p-3 text-sm space-y-2.5 h-full">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-400 flex items-center gap-1.5"><NotebookPen size={14} /> Day journal</span>
-                <button className="btn-ghost !p-1.5" onClick={() => setEditing(true)} aria-label="Edit journal"><Pencil size={14} /></button>
+                <div className="flex">
+                  <button className="btn-ghost !p-1.5" onClick={() => setEditing(true)} aria-label="Edit journal" title="Edit"><Pencil size={14} /></button>
+                  <button className="btn-ghost !p-1.5 hover:!text-loss" onClick={remove} aria-label="Delete journal" title="Delete"><Trash2 size={14} /></button>
+                </div>
               </div>
               {([['Plan', entry?.plan], ['Review', entry?.review], ['Lessons', entry?.lessons]] as const).filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}><div className="text-[0.6875rem] text-ink-400 font-medium">{k}</div><p className="whitespace-pre-wrap leading-relaxed">{v}</p></div>

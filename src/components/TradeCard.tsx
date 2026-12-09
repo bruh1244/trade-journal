@@ -5,6 +5,7 @@ import { useData } from '../lib/data'
 import { money, pnlColor } from '../lib/format'
 import type { ShotKind, Trade } from '../lib/types'
 import { Stars } from './ui'
+import { shotLabel } from '../lib/screenshots'
 
 export interface Cover { url: string; kind: ShotKind; timeframe: string | null; count: number }
 
@@ -33,7 +34,7 @@ export default function TradeCard({ t, cover }: { t: Trade; cover?: Cover }) {
         </div>
         {cover && (
           <div className="absolute bottom-2 left-2 flex gap-1">
-            <span className="chip bg-black/60 text-ink-100 backdrop-blur">{cover.kind === 'other' ? 'Chart' : cover.kind.toUpperCase()}{cover.timeframe ? ` · ${cover.timeframe}` : ''}</span>
+            <span className="chip bg-black/60 text-ink-100 backdrop-blur">{shotLabel(cover.kind, cover.timeframe)}</span>
             {cover.count > 1 && <span className="chip bg-black/60 text-ink-100 backdrop-blur"><Images size={11} /> {cover.count}</span>}
           </div>
         )}

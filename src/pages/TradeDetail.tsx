@@ -5,7 +5,7 @@ import { baseNet, pipLabel, plannedRR, rMultiple, tradeDay, tradeNumber } from '
 import { useData } from '../lib/data'
 import { dt, duration, money, pnlColor } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { deleteTradeFiles, listScreenshots, SHOT_SLOTS } from '../lib/screenshots'
+import { deleteTradeFiles, listScreenshots, SHOT_SLOTS, shotLabel } from '../lib/screenshots'
 import { setupRules, type Screenshot } from '../lib/types'
 import TradingViewChart, { TF_TO_TV } from '../components/TradingViewChart'
 import { Empty, Stars } from '../components/ui'
@@ -19,8 +19,8 @@ function Chips({ items, tone }: { items: string[]; tone: string }) {
   return <div className="flex flex-wrap gap-1.5">{items.map((x) => <span key={x} className={`chip ${tone}`}>{x}</span>)}</div>
 }
 
-const KIND_ORDER = ['htf', 'mtf', 'ltf', 'result', 'other']
-const slotLabel = (k: string) => k === 'other' ? 'Extra' : k === 'result' ? 'Result' : k.toUpperCase()
+const KIND_ORDER = ['h4', 'htf', 'h1', 'mtf', 'm15', 'm5', 'ltf', 'result', 'other']
+const slotLabel = (k: string) => shotLabel(k)
 
 export default function TradeDetail() {
   const { id } = useParams()
@@ -133,8 +133,8 @@ export default function TradeDetail() {
                   <figure key={sh.id} className={ordered_shots.length === 1 || (ordered_shots.length % 2 === 1 && i === 0) ? 'sm:col-span-2' : ''}>
                     <figcaption className="flex items-center gap-2 mb-1.5 text-xs">
                       <span className="chip bg-brand-soft text-[#c9bcff] font-bold">{slotLabel(sh.kind)}</span>
-                      {sh.timeframe && <span className="text-ink-300 font-medium">{sh.timeframe}</span>}
-                      <span className="text-ink-600">{SHOT_SLOTS.find((x) => x.kind === sh.kind)?.hint.split(' — ')[1] ?? ''}</span>
+                      {sh.timeframe && !SHOT_SLOTS.some((x) => x.kind === sh.kind) && <span className="text-ink-300 font-medium">{sh.timeframe}</span>}
+                      <span className="text-ink-600">{SHOT_SLOTS.find((x) => x.kind === sh.kind)?.hint ?? ''}</span>
                     </figcaption>
                     <button onClick={() => setZoom(i)} className="block w-full rounded-lg overflow-hidden bg-ink-850 cursor-zoom-in">
                       <img src={sh.url} className="w-full h-auto" alt={`${slotLabel(sh.kind)} screenshot`} />
@@ -143,7 +143,7 @@ export default function TradeDetail() {
                 ))}
               </div>
             ) : (
-              <div className="p-10 text-center text-sm text-ink-400">No screenshots yet. Click <b>Edit</b> to add your HTF, MTF and LTF charts.</div>
+              <div className="p-10 text-center text-sm text-ink-400">No screenshots yet. Click <b>Edit</b> to add your 4H, 1H, 15m and 5m charts.</div>
             )}
           </div>
 

@@ -24,7 +24,7 @@ export default function SetupDetail() {
   const [cover, setCover] = useState<string>()
   const ts = useMemo(() => filtered.filter((t) => t.setup_id === id).sort((a, b) => b.open_time.localeCompare(a.open_time)), [filtered, id])
   const st = computeStats(ts, accountMap)
-  const { covers } = useCovers(ts.slice(0, 12), 'ltf', trades)
+  const { covers } = useCovers(ts.slice(0, 12), 'm5', trades)
 
   useEffect(() => { if (s?.image_path) signUrls([s.image_path]).then((m) => setCover(m.get(s.image_path!))); else setCover(undefined) }, [s?.image_path])
 
